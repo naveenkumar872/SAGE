@@ -1,0 +1,84 @@
+APPENDIX I
+PSEUDOCODE -- CORE PLATFORM LOGIC
+
+BEGIN SAGE_PLATFORM
+
+// 1. Initialization
+INITIALIZE TiDB, SymPyEngine, SyllabusIndex
+INITIALIZE AIProviders : NVIDIA_NIM (primary), Cerebras (fallback)
+INITIALIZE FastAPIApp  : Routers[ auth, questions, validate,
+                                  dashboard, voice ]
+
+// 2. Authentication
+FUNCTION Register_User(username, email, password, role)
+    RETURN { token: JWT.SIGN(Users.INSERT(email, bcrypt.HASH(password),
+                                          role, xp=0, level=1)) }
+END FUNCTION
+
+FUNCTION Login_User(email, password)
+    user = Users.FIND_BY(email)
+    IF NOT bcrypt.VERIFY(password, user.password_hash) THEN RAISE 401
+    RETURN { token: JWT.SIGN(user), user }
+END FUNCTION
+
+// 3. Validate Submission  (core pipeline)
+FUNCTION Validate_Submission(question_id, latex_steps, time_taken, user)
+    question       = Questions.FIND_BY_ID(question_id)
+    sympy_steps    = CONVERT_LATEX_TO_SYMPY(latex_steps)
+    correct_answer = Compute_Correct_Answer(question.problem_expr)
+
+    IF correct_answer IS NULL THEN
+        result = AI_Evaluate(latex_steps, NULL)          // MODE A
+    ELSE
+        result = Symbolic_Validate(sympy_steps,
+                                   question.problem_type) // MODE B
+        IF Needs_AI_Evaluation(result) THEN
+            result = AI_Evaluate(latex_steps, correct_answer) // MODE C
+
+    IF correct_answer THEN result.correct_answer = correct_answer
+    // SymPy answer always overrides AI
+
+    xp_gained  = valid_steps * 10
+    IF result.verdict == "Correct" THEN xp_gained += 100
+    user.level = 1 + FLOOR((user.xp + xp_gained) / 1000)
+
+    Submissions.INSERT(user.id, question.id, sympy_steps, score)
+    StepLogs.INSERT(result.steps)
+    Users.UPDATE(user.id, xp, level)
+    RETURN { verdict, score, correct_answer, feedback,
+             gamification: { xp_gained, level } }
+END FUNCTION
+
+// 4. Symbolic Dispatcher
+FUNCTION Symbolic_Validate(steps, problem_type)
+    SWITCH problem_type : integral | matrix | laplace |
+                          fourier  | ode    | probability | DEFAULT
+    // Each validator checks steps symbolically via SymPy
+    RETURN { steps[], verdict, correct_answer }
+END FUNCTION
+
+// 5. AI Engine
+FUNCTION Get_AI_Response(prompt)
+    RETURN NVIDIA_NIM.CALL(prompt)
+        OR Cerebras.CALL(prompt)
+        OR ""   // both down -- SymPy fallback runs
+END FUNCTION
+
+// 6. Supporting Services
+FUNCTION Get_Hint(question_id, step_index)
+    RETURN { hint: SymPy_Get_Hint(question_id, step_index),
+             formulas: Get_AI_Response(FORMULA_PROMPT) }
+END FUNCTION
+
+FUNCTION Speech_To_Text(audio, lang) : RETURN SarvamAI.STT(audio, lang)
+FUNCTION Text_To_Speech(text, lang)  : RETURN SarvamAI.TTS(text, lang)
+
+// 7. Startup
+FUNCTION Start_SAGE()
+    TiDB.CREATE_ALL_TABLES() ; ALTER_TABLE_IF_MISSING_COLUMNS()
+    app = FastAPI("SAGE") ; app.MOUNT(all_routers)
+    IF frontend/dist EXISTS THEN app.SERVE_SPA(frontend/dist)
+    Uvicorn.RUN(app, host="0.0.0.0", port=PORT)
+END FUNCTION
+
+END SAGE_PLATFORM

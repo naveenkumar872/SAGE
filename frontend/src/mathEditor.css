@@ -1,0 +1,125 @@
+/* Neural Keyboard & Editor Integration */
+
+.math-keyboard {
+  background: var(--bg-panel);
+  border: 1px solid var(--border-main);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  box-shadow: var(--shadow-main);
+}
+
+.keyboard-tabs {
+  display: flex;
+  background: rgba(240,246,255,0.60);
+  border-bottom: 1px solid rgba(46,60,181,0.15);
+}
+
+.tab-btn {
+  flex: 1;
+  padding: 14px;
+  background: transparent;
+  border: none;
+  color: #3a4a6b;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  transition: all 0.2s;
+  border-bottom: 2px solid transparent;
+}
+
+.tab-btn:hover {
+  background: rgba(46,60,181,0.06);
+  color: #1e293b;
+}
+
+.tab-btn.active {
+  color: var(--accent-primary);
+  border-bottom-color: var(--accent-primary);
+  background: rgba(46,60,181,0.08);
+}
+
+.keyboard-keys {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+  gap: 10px;
+  padding: 20px;
+}
+
+.key-btn {
+  height: 48px;
+  background: rgba(255,255,255,0.80);
+  border: 1px solid rgba(46,60,181,0.20);
+  border-radius: 8px;
+  color: #1e293b;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 1.1rem;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.key-btn:hover {
+  background: rgba(46,60,181,0.10);
+  border-color: var(--accent-primary);
+  color: var(--accent-primary);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(46,60,181,0.15);
+}
+
+.key-btn:active {
+  transform: translateY(0);
+}
+
+/* IDE Container */
+.math-editor {
+  background: var(--bg-darker);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-main);
+  position: relative;
+  transition: border-color 0.3s;
+}
+
+.math-editor:focus-within {
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 30px rgba(0, 242, 255, 0.1);
+}
+
+.math-console {
+  background: var(--bg-darker);
+  border: 1px solid var(--border-main);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  height: 100%;
+}
+
+.console-header {
+  padding: 16px 24px;
+  background: rgba(255,255,255,0.03);
+  border-bottom: 1px solid var(--border-main);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.console-dot {
+  width: 10px;
+  height: 100%; /* logic fixed below */
+}
+.console-dot { width: 10px; height: 10px; border-radius: 50%; }
+.console-dot.red { background: var(--accent-danger); }
+.console-dot.yellow { background: var(--accent-warning); }
+.console-dot.green { background: var(--accent-success); }
+
+.console-title {
+  margin-left: 8px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-muted);
+}
