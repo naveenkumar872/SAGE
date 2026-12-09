@@ -3248,9 +3248,50 @@ def get_hint(problem_expr_str: str, step_number: int = 0) -> str:
             return matrix_hints[step_number]
         return matrix_hints[-1]
 
+    # ── Probability / card / dice word problems ───────────────────────────
+    lowered_problem2 = (problem_expr_str or "").lower()
+    if any(t in lowered_problem2 for t in ["card", "deck", "king", "queen", "ace", "jack", "spade", "heart"]):
+        hints = [
+            "A standard deck has 52 cards. Count the favorable cards requested.",
+            "There are 4 Kings, 4 Queens, 4 Aces etc. in a standard deck.",
+            "Use P(event) = (number of favorable cards) / 52.",
+            "Simplify the fraction to get the final probability.",
+        ]
+        if step_number < len(hints):
+            return hints[step_number]
+        return hints[-1]
+
+    if any(t in lowered_problem2 for t in ["die", "dice", "six", "1,2,3,4,5,6", "face"]):
+        hints = [
+            "A fair die has 6 equally likely outcomes: {1, 2, 3, 4, 5, 6}.",
+            "Count how many outcomes satisfy the given condition.",
+            "P(event) = (favorable outcomes) / 6.",
+        ]
+        if step_number < len(hints):
+            return hints[step_number]
+        return hints[-1]
+
+    if any(t in lowered_problem2 for t in ["probability", "p(", "sample space", "event", "favorable", "likely"]):
+        hints = [
+            "List or count the total equally likely outcomes in the sample space.",
+            "Count how many outcomes satisfy the given condition (favorable outcomes).",
+            "Use P(event) = favorable outcomes / total outcomes.",
+            "Simplify the resulting fraction to lowest terms.",
+        ]
+        if step_number < len(hints):
+            return hints[step_number]
+        return hints[-1]
+
     problem = parse_expression(problem_expr_str)
     if problem is None:
-        return "Could not parse the problem expression."
+        # Last resort — give a general guiding hint instead of an error message
+        hints_general = [
+            "Read the problem carefully and identify what quantity you are asked to find.",
+            "Write down any known formulas or identities relevant to this topic.",
+            "Substitute the given values and simplify step by step.",
+            "Check your final answer against the conditions given in the problem.",
+        ]
+        return hints_general[min(step_number, len(hints_general) - 1)]
 
     hints = []
     if problem.is_polynomial(x):

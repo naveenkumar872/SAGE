@@ -44,7 +44,8 @@ class Question(Base):
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
 
     creator = relationship("User", back_populates="questions")
-    submissions = relationship("Submission", back_populates="question")
+    submissions = relationship("Submission", back_populates="question",
+                               cascade="all, delete-orphan")
 
 
 class Submission(Base):

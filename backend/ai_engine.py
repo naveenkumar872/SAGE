@@ -22,6 +22,7 @@ if not NVIDIA_API_KEYS:
         NVIDIA_API_KEYS.append(single_key)
 
 CEREBRAS_API_KEY = os.getenv("CEREBRAS_API_KEY", "")
+GROQ_API_KEY     = os.getenv("GROQ_API_KEY", "")
 
 
 def _call_nvidia_sync(prompt: str, system_instruction: str = "") -> Optional[str]:
@@ -98,21 +99,60 @@ async def call_cerebras(prompt: str, system_instruction: str = "") -> Optional[s
         logger.error(f"Cerebras API Error: {e}")
         return None
 
+async def call_groq(prompt: str, system_instruction: str = "") -> Optional[str]:
+    """Call Groq API (Llama-3.3-70B) as a final fallback. Groq is very fast."""
+    if not GROQ_API_KEY or GROQ_API_KEY.startswith("gsk_placeholder"):
+        return None
+    try:
+        async with httpx.AsyncClient() as client:
+            response = await client.post(
+                "https://api.groq.com/openai/v1/chat/completions",
+                headers={
+                    "Authorization": f"Bearer {GROQ_API_KEY}",
+                    "Content-Type": "application/json",
+                },
+                json={
+                    "model": "llama-3.3-70b-versatile",
+                    "messages": [
+                        {"role": "system", "content": system_instruction},
+                        {"role": "user",   "content": prompt},
+                    ],
+                    "temperature": 0.2,
+                    "max_tokens": 2048,
+                },
+                timeout=20.0,
+            )
+            response.raise_for_status()
+            data = response.json()
+            return data["choices"][0]["message"]["content"]
+    except Exception as e:
+        logger.error(f"Groq API Error: {e}")
+        return None
+
+
 async def get_ai_response(prompt: str, system_instruction: str = "") -> str:
-    """Primary AI entry point with fallback logic."""
+    """Primary AI entry point — NVIDIA → Cerebras → Groq → empty string."""
     # 1. Try NVIDIA
     response = await call_nvidia(prompt, system_instruction)
     if response:
         logger.info("Successfully used NVIDIA as primary AI.")
         return response
-    
+
     # 2. Fallback to Cerebras
     logger.warning("NVIDIA failed or unavailable. Falling back to Cerebras.")
     response = await call_cerebras(prompt, system_instruction)
     if response:
+        logger.info("Successfully used Cerebras as fallback AI.")
         return response
-    
-    # Both failed — return sentinel value that callers can detect without crashing
+
+    # 3. Fallback to Groq
+    logger.warning("Cerebras failed or unavailable. Falling back to Groq.")
+    response = await call_groq(prompt, system_instruction)
+    if response:
+        logger.info("Successfully used Groq as final fallback AI.")
+        return response
+
+    # All failed
     logger.error("All AI providers unavailable.")
     return ""
 

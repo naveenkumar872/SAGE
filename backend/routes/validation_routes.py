@@ -427,6 +427,42 @@ async def get_hint_for_question(
     except Exception:
         pass
 
+    # ── Offline fallback hints when AI is unavailable ─────────────────────
+    if not approach and not formulas:
+        topic_lower = (question.topic or "").lower()
+        problem_lower = (question.problem_expr or "").lower()
+        if "integral" in problem_lower or "integrate" in problem_lower or "calculus" in topic_lower:
+            approach = "Apply the appropriate integration rule (power rule, substitution, or integration by parts)."
+            formulas = [
+                {"name": "Power Rule", "latex": "\\int x^n\\,dx = \\frac{x^{n+1}}{n+1} + C"},
+                {"name": "Definite Integral", "latex": "\\int_a^b f(x)\\,dx = F(b) - F(a)"},
+            ]
+        elif "fourier" in problem_lower or "series" in topic_lower:
+            approach = "Identify whether f(x) is odd, even, or neither, then compute the Fourier coefficients."
+            formulas = [
+                {"name": "a₀", "latex": "a_0 = \\frac{1}{\\pi}\\int_{-\\pi}^{\\pi} f(x)\\,dx"},
+                {"name": "aₙ", "latex": "a_n = \\frac{1}{\\pi}\\int_{-\\pi}^{\\pi} f(x)\\cos nx\\,dx"},
+                {"name": "bₙ", "latex": "b_n = \\frac{1}{\\pi}\\int_{-\\pi}^{\\pi} f(x)\\sin nx\\,dx"},
+            ]
+        elif "laplace" in problem_lower or "transform" in topic_lower:
+            approach = "Look up the standard Laplace transform table entry, then apply linearity and shifting properties."
+            formulas = [
+                {"name": "Definition", "latex": "\\mathcal{L}\\{f(t)\\} = \\int_0^\\infty e^{-st} f(t)\\,dt"},
+                {"name": "eᵃᵗ", "latex": "\\mathcal{L}\\{e^{at}\\} = \\frac{1}{s-a}"},
+            ]
+        elif "matrix" in problem_lower or "matrices" in topic_lower:
+            approach = "Set up the characteristic equation det(A − λI) = 0 to find eigenvalues, then solve for eigenvectors."
+            formulas = [
+                {"name": "Characteristic Eq", "latex": "\\det(A - \\lambda I) = 0"},
+            ]
+        elif "probabilit" in problem_lower or "probability" in topic_lower:
+            approach = "Count the favorable outcomes and divide by the total number of equally likely outcomes."
+            formulas = [
+                {"name": "Classical Probability", "latex": "P(A) = \\frac{\\text{favorable outcomes}}{\\text{total outcomes}}"},
+            ]
+        else:
+            approach = "Break the problem into smaller steps. Identify what formula or rule applies, then substitute and simplify."
+
     return {"hint": hint, "formulas": formulas, "approach": approach}
 
 
@@ -465,10 +501,17 @@ async def get_step_hint(
     )
 
     hint = await get_ai_response(user_prompt, system_prompt)
-    if hint.startswith("Error: All AI systems"):
+    # Fallback when all AI providers are unavailable
+    if not hint or hint.startswith("Error: All AI systems"):
         from validation_engine import get_hint as get_local_hint
         hint = get_local_hint(question.problem_expr, req.step_index)
-        
+    # Final safety net: always return a non-empty string
+    if not hint:
+        step_num = req.step_index + 1
+        hint = (
+            f"Think about what operation comes next at step {step_num}. "
+            "Review the formula and check whether you need to simplify, substitute, or evaluate at the limits."
+        )
     return {"hint": hint}
 
 

@@ -477,6 +477,26 @@ def delete_question(
     if not question:
         raise HTTPException(status_code=404, detail="Question not found")
 
+    # Remove dependent rows that the DB FK constraint would otherwise block.
+    # Order matters: step_logs → submissions → assignment_questions → unlock_requests → question.
+    from models import StepLog, Submission, AssignmentQuestion, SolutionUnlockRequest
+
+    # 1. Delete step_logs for every submission on this question
+    sub_ids = [s.id for s in db.query(Submission).filter(Submission.question_id == question_id).all()]
+    if sub_ids:
+        db.query(StepLog).filter(StepLog.submission_id.in_(sub_ids)).delete(synchronize_session=False)
+        db.query(Submission).filter(Submission.question_id == question_id).delete(synchronize_session=False)
+
+    # 2. Remove from any assignments
+    db.query(AssignmentQuestion).filter(
+        AssignmentQuestion.question_id == question_id
+    ).delete(synchronize_session=False)
+
+    # 3. Remove unlock requests
+    db.query(SolutionUnlockRequest).filter(
+        SolutionUnlockRequest.question_id == question_id
+    ).delete(synchronize_session=False)
+
     db.delete(question)
     db.commit()
     return {"message": "Question deleted successfully"}
