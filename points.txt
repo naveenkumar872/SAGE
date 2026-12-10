@@ -4,3 +4,16 @@ ChatGPT is a conversation. SAGE is a classroom infrastructure.
 
 
 SAGE is the exam and assignment infrastructure for engineering mathematics. Teachers set questions. Students submit step-by-step working. The system validates every step symbolically and flags where each student went wrong — not just whether they got the right answer. ChatGPT gives students answers. SAGE gives teachers visibility into student reasoning.
+
+
+That's a valid question. We agree that platforms like ChatGPT and Gemini are already capable of solving Engineering Mathematics problems.
+
+However, SAGE is not designed merely to solve mathematical questions. It is designed to provide a structured mathematical learning and evaluation environment.
+
+General-purpose LLMs can generate solutions and explanations, but mathematical correctness and student-answer evaluation require additional verification.
+
+In SAGE, we combine an LLM for reasoning and step-by-step explanations with SymPy for symbolic mathematical verification. This allows us to go beyond simply generating an answer.
+
+Our focus is on the complete educational workflow: evaluating student submissions, providing meaningful feedback, identifying learning gaps, and helping teachers monitor student performance.
+
+So, the distinction is that ChatGPT and Gemini primarily provide general-purpose AI assistance, whereas SAGE aims to provide a specialized, verifiable and education-oriented mathematical learning and assessment platform.
