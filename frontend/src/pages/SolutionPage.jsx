@@ -1,8 +1,10 @@
+import { Icon, PageLoading } from '../components/Interface';
+import ProblemStatement from '../components/ProblemStatement';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { getQuestionSolution, requestSolutionUnlock, getUnlockStatus } from '../api';
 import { mathExprToSpeech, pauseSpeech, resumeSpeech, speak, stopSpeech } from '../utils/mathSpeech';
-import 'mathlive';
+import '../mathlive';
 
 /* ── Helpers ── */
 function splitWorkedStep(step) {
@@ -48,6 +50,7 @@ function explainWorkedStep(step, index) {
 export default function SolutionPage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const [showNotes, setShowNotes] = useState(true);
   const [data,     setData]     = useState(null);
   const [loading,  setLoading]  = useState(true);
   const [error,    setError]    = useState('');
@@ -106,11 +109,7 @@ export default function SolutionPage() {
   const handleStop  = () => { stopSpeech(); setSpeaking(false); setPaused(false); };
 
   /* ── States ── */
-  if (loading) return (
-    <div className="page"><div className="container">
-      <div className="solve-loading"><div className="solve-spinner" /></div>
-    </div></div>
-  );
+  if (loading) return <PageLoading/>;
 
   /* ── Solution Gate — not attempted yet ── */
   if (locked) {
@@ -129,7 +128,7 @@ export default function SolutionPage() {
     };
 
     return (
-      <div className="page" style={{ padding: '28px 0 64px' }}>
+      <div className="page">
         <div className="container">
           <div style={{ marginBottom: 20 }}>
             <button className="btn btn-outline btn-sm" onClick={() => navigate('/questions')}>
@@ -246,7 +245,7 @@ export default function SolutionPage() {
   const question = data.question;
 
   return (
-    <div className="page" style={{ padding: '28px 0 64px' }}>
+    <div className="page">
       <div className="container">
 
         {/* ── Back ── */}
@@ -273,6 +272,14 @@ export default function SolutionPage() {
                 </span>
               )}
             </div>
+            {/* ── Problem statement ── */}
+            <div className="sol-question">
+              <span className="section-label">Problem</span>
+              <ProblemStatement value={question.problem_expr} />
+              {question.problem_image && (
+                <img src={question.problem_image} alt="Expression" className="solve-problem-img" />
+              )}
+            </div>
           </div>
 
           {/* Voice card */}
@@ -294,7 +301,7 @@ export default function SolutionPage() {
             </div>
 
             <div className="sol-voice-selects">
-              <select value={voiceLang} onChange={e => setVoiceLang(e.target.value)} disabled={speaking} className="solve-select">
+              <select aria-label="Voice language" value={voiceLang} onChange={e => setVoiceLang(e.target.value)} disabled={speaking} className="solve-select">
                 <option value="en-IN">English (India)</option>
                 <option value="ta-IN">Tamil</option>
                 <option value="hi-IN">Hindi</option>
@@ -302,7 +309,7 @@ export default function SolutionPage() {
                 <option value="kn-IN">Kannada</option>
                 <option value="ml-IN">Malayalam</option>
               </select>
-              <select value={voiceSpeaker} onChange={e => setVoiceSpeaker(e.target.value)} disabled={speaking} className="solve-select">
+              <select aria-label="Speaker" value={voiceSpeaker} onChange={e => setVoiceSpeaker(e.target.value)} disabled={speaking} className="solve-select">
                 <option value="ritu">Ritu (F)</option>
                 <option value="priya">Priya (F)</option>
                 <option value="rahul">Rahul (M)</option>
@@ -312,9 +319,9 @@ export default function SolutionPage() {
 
             <div className="sol-voice-speed">
               <span className="solve-telem-label">Speed: {voicePace.toFixed(1)}×</span>
-              <input type="range" min="0.5" max="2" step="0.1" value={voicePace}
+              <input aria-label="Playback speed" type="range" min="0.5" max="2" step="0.1" value={voicePace}
                 disabled={speaking} onChange={e => setVoicePace(parseFloat(e.target.value))}
-                style={{ width: '100%', accentColor: 'var(--teal-600)', marginTop: 4 }}
+                style={{ width: '100%', accentColor: 'var(--color-primary)', marginTop: 4 }}
               />
             </div>
 
@@ -331,19 +338,6 @@ export default function SolutionPage() {
           </div>
         </div>
 
-        {/* ── Problem statement ── */}
-        <div className="solve-problem-card" style={{ marginBottom: 24 }}>
-          <span className="section-label">Problem</span>
-          <div className="solve-problem-expr" style={{ marginTop: 10 }}>
-            <math-field read-only style={{ fontSize: '1.2rem', background: 'transparent', border: 'none', width: '100%', color: 'var(--navy-800)' }}>
-              {question.problem_expr}
-            </math-field>
-          </div>
-          {question.problem_image && (
-            <img src={question.problem_image} alt="Expression" className="solve-problem-img" />
-          )}
-        </div>
-
         {/* ── Main two-column ── */}
         <div className="sol-layout">
 
@@ -352,10 +346,11 @@ export default function SolutionPage() {
             <div className="solve-panel-header">
               <span className="solve-panel-title">Worked Solution</span>
               {data.steps?.length > 0 && (
-                <span className="solve-panel-meta">{data.steps.length} steps</span>
+                <button className="btn btn-outline btn-sm" aria-pressed={showNotes} onClick={() => setShowNotes(!showNotes)}><Icon name="list"/>{showNotes ? "Hide notes" : "Show notes"}</button>
               )}
             </div>
             <div className="sol-explanation-body">
+              {!data.explanation && !data.steps?.length && <p>No worked steps are available for this problem yet. Try solving it with a hint.</p>}
               {data.explanation && (
                 <p className="sol-explanation-text">{data.explanation}</p>
               )}
@@ -367,10 +362,10 @@ export default function SolutionPage() {
                       <div className="sol-step-body">
                         <div className="sol-step-lines">
                           {splitWorkedStep(step).map((line, li) => (
-                            <span key={li} className="sol-step-line">{line}</span>
+                            <div key={li} className="sol-step-line"><ProblemStatement value={line}/></div>
                           ))}
                         </div>
-                        <div className="sol-step-explain">
+                        <div className="sol-step-explain" hidden={!showNotes}>
                           {explainWorkedStep(step, i)}
                         </div>
                       </div>
@@ -389,9 +384,7 @@ export default function SolutionPage() {
             <div className="sol-aside-body">
               <div className="sol-answer-block">
                 <span className="solve-telem-label">Correct Answer</span>
-                <code className="sol-answer-value">
-                  {data.correct_answer || 'Answer depends on the completed reasoning.'}
-                </code>
+                <div className="sol-answer-value"><ProblemStatement value={data.correct_answer || "Answer depends on the completed reasoning."}/></div>
               </div>
               <button
                 className="btn btn-primary"

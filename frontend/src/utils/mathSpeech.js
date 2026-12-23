@@ -49,7 +49,7 @@ export function mathExprToSpeech(expr) {
   t = t.replace(/\\left\[/g, '[');
   t = t.replace(/\\right\]/g, ']');
   t = t.replace(/\\left|\\right/g, '');
-  t = t.replace(/[\\{}\[\]]/g, ' ');
+  t = t.replace(/[\\{}[\]]/g, ' ');
 
   // ── SymPy / Python notation ─────────────────────────────────────────
 
@@ -129,6 +129,8 @@ export function buildExplanationScript({
   // Verdict announcement
   if (verdict === 'Correct') {
     parts.push(`Excellent work. Your solution to "${questionTitle}" is correct.`);
+  } else if (verdict === 'Needs Review' || verdict === 'Incomplete') {
+    parts.push(verdict === 'Needs Review' ? 'Your score is pending teacher review.' : 'Please include your final answer.');
   } else if (verdict) {
     parts.push(
       `Your solution to "${questionTitle}" was not fully correct. Let me walk you through the correct approach.`
@@ -162,7 +164,7 @@ export function buildExplanationScript({
 
   // Student's wrong steps
   if (results) {
-    const invalid = results.filter((r) => !r.valid);
+    const invalid = results.filter((r) => r.valid === false);
     if (invalid.length > 0 && verdict !== 'Correct') {
       parts.push(
         `In your submission, ${invalid.length} step${invalid.length !== 1 ? 's were' : ' was'} incorrect.`
@@ -346,7 +348,7 @@ function _getAudioContext() {
 function _playBuffer(buffer, offset, onEnd) {
   const ctx = _getAudioContext();
   if (_sourceNode) {
-    try { _sourceNode.disconnect(); } catch (_) {}
+    try { _sourceNode.disconnect(); } catch { /* Playback already stopped. */ }
   }
   const source = ctx.createBufferSource();
   source.buffer = buffer;
@@ -365,7 +367,7 @@ function _stopAudioOnly() {
   _pauseOffset = 0;
   _audioBuffer = null;
   if (_sourceNode) {
-    try { _sourceNode.onended = null; _sourceNode.stop(); _sourceNode.disconnect(); } catch (_) {}
+    try { _sourceNode.onended = null; _sourceNode.stop(); _sourceNode.disconnect(); } catch { /* Playback already stopped. */ }
     _sourceNode = null;
   }
   if (window.speechSynthesis) window.speechSynthesis.cancel();
@@ -424,7 +426,7 @@ export function pauseSpeech() {
   if (_sourceNode && _audioCtx && !_isSarvamPaused) {
     _pauseOffset = _audioCtx.currentTime - _startTime;
     _isSarvamPaused = true;
-    try { _sourceNode.onended = null; _sourceNode.stop(); } catch (_) {}
+    try { _sourceNode.onended = null; _sourceNode.stop(); } catch { /* Playback already stopped. */ }
     _sourceNode = null;
   } else if (window.speechSynthesis) {
     window.speechSynthesis.pause();
@@ -461,6 +463,8 @@ export function buildExplanationSegments({
 
   if (verdict === 'Correct') {
     segments.push({ text: `Excellent work. Your solution to "${questionTitle}" is correct.`, stepIndex: null });
+  } else if (verdict === 'Needs Review' || verdict === 'Incomplete') {
+    segments.push({ text: verdict === 'Needs Review' ? 'Your score is pending teacher review.' : 'Please include your final answer.', stepIndex: null });
   } else if (verdict) {
     segments.push({ text: `Your solution to "${questionTitle}" was not fully correct. Let me walk you through the correct approach.`, stepIndex: null });
   } else {
@@ -490,7 +494,7 @@ export function buildExplanationSegments({
   }
 
   if (results) {
-    const invalid = results.filter((r) => !r.valid);
+    const invalid = results.filter((r) => r.valid === false);
     if (invalid.length > 0 && verdict !== 'Correct') {
       segments.push({
         text: `In your submission, ${invalid.length} step${invalid.length !== 1 ? 's were' : ' was'} incorrect.`,

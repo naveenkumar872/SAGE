@@ -32,7 +32,7 @@ export default function NeuralHUD({ topic }) {
 
   return (
     <div className="neural-hud" style={{ padding: '0 20px' }}>
-      <div style={{ fontSize: '0.65rem', fontWeight: 800, color: 'var(--accent-primary)', marginBottom: '16px', letterSpacing: '1px' }}>
+      <div style={{ fontSize: '0.65rem', fontWeight: 800, color: 'var(--color-primary)', marginBottom: '16px', letterSpacing: '1px' }}>
           COGNITIVE OVERLAY: {normalizedTopic.toUpperCase()}
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
@@ -45,7 +45,7 @@ export default function NeuralHUD({ topic }) {
             transition: 'all 0.2s ease'
           }} className="hud-item">
             <div style={{ fontSize: '0.6rem', color: 'var(--text-muted)', marginBottom: '4px', fontWeight: 800 }}>{f.name}</div>
-            <div style={{ fontFamily: 'JetBrains Mono', fontSize: '0.8rem', color: 'var(--accent-primary)' }}>{f.formula}</div>
+            <div style={{ fontFamily: 'JetBrains Mono', fontSize: '0.8rem', color: 'var(--color-primary)' }}>{f.formula}</div>
           </div>
         ))}
       </div>

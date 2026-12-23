@@ -1,82 +1,26 @@
 import json
-import json
-import warnings
+from latex_steps import latex_to_sympy_str
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.orm import Session
-from pydantic import BaseModel
+from sqlalchemy import null
+from sqlalchemy.orm import Session, selectinload
+from pydantic import BaseModel, StrictBool
 from typing import Optional
 from database import get_db
 from models import Question, Submission, StepLog, User
 from auth import get_current_user
-from validation_engine import build_learning_feedback, validate_steps, get_hint, compute_correct_answer, generate_solution_steps, infer_problem_type
+from validation_engine import build_learning_feedback, get_hint, validate_steps
+from question_reference import stored_reference
+from step_checks import REVIEW, summarize
 from syllabus_engine import build_validation_notes, analyze_question_text, deserialize_concept_tags
-from ai_engine import evaluate_student_solution
 from error_classifier import classify_error
 
 router = APIRouter(prefix="/api", tags=["validation"])
 
 
-# ── LaTeX → SymPy pre-processing table ─────────────────────────────────────
-# parse_latex chokes on several common MathLive outputs; we normalise them
-# before handing off to the parser.
-import re as _re
-
-_LATEX_REPLACEMENTS = [
-    # Absolute value: \left|x\right| → |x|
-    (_re.compile(r'\\left\s*\|'), '|'),
-    (_re.compile(r'\\right\s*\|'), '|'),
-    # Evaluated bracket [F(x)]_a^b  → F(b) - F(a) representation stripped to inner expr
-    # We just unwrap the inner expression so SymPy can parse it as a valid expr
-    (_re.compile(r'\\left\[(.+?)\\right\]_\{([^}]*)\}\^\{([^}]*)\}'), r'(\1)'),
-    (_re.compile(r'\\left\[(.+?)\\right\]'), r'(\1)'),
-    # Arrows (used as "therefore" / implication steps) – strip them cleanly
-    (_re.compile(r'\\(to|rightarrow|Rightarrow|longrightarrow|Longrightarrow)\b'), ''),
-    # \, \; \! thin spaces – remove
-    (_re.compile(r'\\[,;!]'), ' '),
-    # \text{...} – keep the inner text
-    (_re.compile(r'\\text\{([^}]*)\}'), r'\1'),
-    # \cdot → *
-    (_re.compile(r'\\cdot'), '*'),
-]
-
-
-def _preprocess_latex(latex: str) -> str:
-    s = latex.strip()
-    for pattern, repl in _LATEX_REPLACEMENTS:
-        s = pattern.sub(repl, s)
-    return s.strip()
-
-
-def _latex_to_sympy_str(latex: str) -> str:
-    """Convert a LaTeX expression string to a SymPy-parseable string.
-    Applies known normalisations before calling parse_latex, then falls
-    back to the original string if conversion still fails."""
-    cleaned = _preprocess_latex(latex)
-    # If the step is empty after stripping arrow/space noise, return as-is
-    if not cleaned:
-        return latex
-    try:
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore")
-            from sympy.parsing.latex import parse_latex
-            expr = parse_latex(cleaned)
-            return str(expr)
-    except Exception:
-        # Second chance: try the original unmodified latex
-        try:
-            with warnings.catch_warnings():
-                warnings.simplefilter("ignore")
-                from sympy.parsing.latex import parse_latex
-                expr = parse_latex(latex)
-                return str(expr)
-        except Exception:
-            return latex
-
-
 def _check_integrity(
     steps: list[str],
     is_correct: bool,
-    score: float,
+    score: float | None,
     time_taken: int,
     prior_submission_count: int,
 ) -> tuple[str | None, str | None]:
@@ -113,61 +57,11 @@ def _check_integrity(
     return (None, None)
 
 
-def _needs_ai_evaluation(result: dict | None) -> bool:
-    """Return True only when local validation could not meaningfully evaluate."""
-    if not result or not result.get("steps"):
-        return True
-    if result.get("verdict") == "Correct":
-        return False
-
-    unsupported_markers = (
-        "not in a supported pattern",
-        "not yet available",
-        "could not parse",
-        "unable to compute",
-    )
-    for step in result.get("steps", []):
-        message = " ".join(
-            str(step.get(key) or "")
-            for key in ("error", "feedback")
-        ).lower()
-        if any(marker in message for marker in unsupported_markers):
-            return True
-    return False
-
-
-def _normalize_probability_text(text: str) -> str:
-    return _re.sub(r"\s+", "", (text or "").lower())
-
-
-def _probability_postcheck(result: dict, problem_text: str) -> dict:
-    """Catch simple probability count contradictions that AI may under-propagate."""
-    lowered_problem = (problem_text or "").lower()
-    if not result or "probability" not in lowered_problem:
-        return result
-
-    is_king_deck = "king" in lowered_problem and any(token in lowered_problem for token in ["card", "deck"])
-    if not is_king_deck:
-        return result
-
-    saw_bad_king_count = False
-    for step in result.get("steps", []):
-        compact = _normalize_probability_text(step.get("expression", ""))
-        if any(token in compact for token in ["n(a)=5", "favorableoutcomes=5", "favourableoutcomes=5", "5kings"]):
-            saw_bad_king_count = True
-            step["valid"] = False
-            step["error"] = "A standard deck has 4 kings, not 5."
-
-    if saw_bad_king_count:
-        for step in result.get("steps", []):
-            compact = _normalize_probability_text(step.get("expression", ""))
-            if any(token in compact for token in ["5/52", "=0.096", "=0.0961"]):
-                step["valid"] = False
-                step["error"] = "This final probability uses the incorrect count of 5 kings."
-        result["verdict"] = "Incorrect"
-        result["overall_feedback"] = "Recheck the favorable-outcome count; later probability steps must use the corrected count."
-
-    return result
+def _award_xp(user, amount):
+    previous = user.level
+    user.xp += amount
+    user.level = 1 + user.xp // 1000
+    return user.level > previous
 
 
 class ValidateRequest(BaseModel):
@@ -191,7 +85,7 @@ def _resolve_user(user_data: dict = Depends(get_current_user), db: Session = Dep
 
 
 @router.post("/validate")
-async def validate_solution(
+def validate_solution(
     req: ValidateRequest,
     db: Session = Depends(get_db),
     current_user: User = Depends(_resolve_user)
@@ -209,79 +103,21 @@ async def validate_solution(
         check_assignment_window(req.question_id, current_user.id, db)
     # ─────────────────────────────────────────────────────────────────────────
 
-    # Keep the original LaTeX steps for the AI evaluator (human-readable),
-    # but convert them to SymPy strings for the symbolic engine.
-    original_latex_steps = req.latex_steps or req.steps
-    if req.latex_steps:
-        req.steps = [_latex_to_sympy_str(s) for s in req.latex_steps if s.strip()]
-
-    if not req.steps or len(req.steps) == 0:
+    submitted = [s.strip() for s in (req.latex_steps or req.steps) if s.strip()]
+    if not submitted:
         raise HTTPException(status_code=400, detail="No steps provided")
-
-    # Validate steps using SymPy engine
+    if any(len(s) > 500 for s in submitted):
+        raise HTTPException(status_code=422, detail="Keep each step within 500 characters.")
+    steps = [latex_to_sympy_str(s) for s in submitted] if req.latex_steps else submitted
+    reference = stored_reference(db, question)
+    result = validate_steps(steps, question.problem_expr, reference=reference)
+    # Keep the submitted notation for review. Converting LaTeX can lose information.
+    for row, original in zip(result["steps"], submitted):
+        row["expression"] = original
     analysis = analyze_question_text(question.title, question.problem_expr, question.topic)
-    # evaluation_strategy is the AI evaluation mode (e.g. "ai_against_sympy_reference")
-    # problem_type is the math domain (e.g. "integral", "series", "ode") used by SymPy
-    evaluation_strategy = question.validation_strategy or question.problem_type or analysis.strategy
-    problem_type = question.problem_type or analysis.strategy or infer_problem_type(question.problem_expr or "")
-    solution_steps = generate_solution_steps(
-        question.problem_expr,
-        problem_type,
-    )
-    correct_answer = compute_correct_answer(
-        question.problem_expr,
-        problem_type,
-    )
-
-    template_only_reference = correct_answer is None
-    result = None
-    evaluation_mode = "symbolic_fallback"
-
-    if template_only_reference:
-        # When the reference engine only has a template/no answer key, AI should
-        # evaluate the student's actual reasoning first.
-        ai_result = await evaluate_student_solution(
-            problem=question.problem_expr,
-            student_steps=original_latex_steps,  # send readable LaTeX to AI
-            reference_steps=solution_steps,
-            correct_answer=correct_answer,
-            strategy=evaluation_strategy,
-        )
-        if ai_result:
-            result = ai_result
-            evaluation_mode = "ai_against_template"
-
-    if result is None:
-        result = validate_steps(
-            req.steps,
-            question.problem_expr,
-            problem_type,
-        )
-        if "correct_answer" not in result or result.get("correct_answer") is None:
-            result["correct_answer"] = correct_answer
-
-        if not template_only_reference and _needs_ai_evaluation(result):
-            ai_result = await evaluate_student_solution(
-                problem=question.problem_expr,
-                student_steps=original_latex_steps,  # send readable LaTeX to AI
-                reference_steps=solution_steps,
-                correct_answer=correct_answer,
-                strategy=evaluation_strategy,
-            )
-            if ai_result:
-                result = ai_result
-                evaluation_mode = "ai_against_sympy_reference"
-
-    # Always trust the SymPy-computed correct_answer over whatever the AI returned
-    if correct_answer:
-        result["correct_answer"] = correct_answer
-
-    result = _probability_postcheck(result, question.problem_expr)
-
-    # Save submission
+    problem_type = reference["domain"]
     is_correct = result["verdict"] == "Correct"
-    correct_count = sum(1 for s in result["steps"] if s["valid"])
-    score = (correct_count / len(result["steps"])) * 100 if result["steps"] else 0
+    score = result["score"]
 
     # Compute attempt number for this student+question
     prior_attempt_count = db.query(Submission).filter(
@@ -292,57 +128,40 @@ async def validate_solution(
     submission = Submission(
         user_id        = current_user.id,
         question_id    = question.id,
-        steps_json     = json.dumps(req.steps),
+        steps_json     = json.dumps(submitted),
+        verdict        = result["verdict"],
         is_correct     = is_correct,
-        score          = score,
+        score          = score if score is not None else 0.0,
         time_taken     = req.time_taken,
         attempt_number = prior_attempt_count + 1,
     )
     db.add(submission)
 
-    # --- Gamification Logic: Neural XP ---
-    xp_gained = correct_count * 10  # 10 XP per valid step
-    if is_correct:
-        xp_gained += 100  # 100 XP bonus for full proof
-    
-    current_user.xp += xp_gained
-    
-    # Leveling logic: Level = 1 + floor(XP / 1000)
-    new_level = 1 + (current_user.xp // 1000)
-    leveled_up = new_level > current_user.level
-    current_user.level = new_level
-    
-    db.commit()
-    db.refresh(submission)
-    db.refresh(current_user)
-
-    # ── Academic Integrity Check ───────────────────────────────────────────
-    prior_count = prior_attempt_count   # already computed above
+    db.flush()
+    xp_gained = result["xp"]
+    leveled_up = _award_xp(current_user, xp_gained)
 
     flag, flag_reason = _check_integrity(
-        steps         = req.steps,
+        steps         = submitted,
         is_correct    = is_correct,
         score         = score,
         time_taken    = req.time_taken,
-        prior_submission_count = prior_count,
+        prior_submission_count = prior_attempt_count,
     )
     if flag:
-        submission.integrity_flag   = flag
-        submission.flag_reason      = flag_reason
-        db.commit()
-    # ──────────────────────────────────────────────────────────────────────
+        submission.integrity_flag = flag
+        submission.flag_reason = flag_reason
 
-    # Save step logs — classify error type on invalid steps
     for step_result in result["steps"]:
         error_type = None
-        if not step_result["valid"]:
+        if step_result["valid"] is False:
             error_type = classify_error(step_result.get("error"))
 
         step_log = StepLog(
             submission_id = submission.id,
             step_number   = step_result["step"],
             expression    = step_result["expression"],
-            is_valid      = step_result["valid"],
+            is_valid      = step_result["valid"] if step_result["valid"] is not None else null(),
             error_message = step_result.get("error"),
             error_type    = error_type,
         )
@@ -366,7 +185,7 @@ async def validate_solution(
             "topic": question.topic or analysis.topic,
             "unit_name": question.unit_name or analysis.unit_name,
             "problem_type": question.problem_type or problem_type,
-            "validation_strategy": question.validation_strategy or evaluation_strategy,
+            "validation_strategy": reference["kind"],
             "concept_tags": deserialize_concept_tags(question.concept_tags) or analysis.concept_tags,
             "analysis_confidence": question.analysis_confidence or analysis.confidence,
             "notes": build_validation_notes(analysis),
@@ -377,8 +196,9 @@ async def validate_solution(
             "level": current_user.level,
             "leveled_up": leveled_up
         },
-        "solution_steps": solution_steps,
-        "evaluation_mode": evaluation_mode,
+        "solution_steps": reference["solution_steps"],
+        "reference_status": reference["status"],
+        "evaluation_mode": "symbolic" if reference["status"] == "verified" and reference["kind"] != "manual" else "teacher_review",
         "overall_feedback": result.get("overall_feedback"),
         "integrity_flag": flag,
         "flag_reason": flag_reason,
@@ -483,7 +303,7 @@ async def get_step_hint(
         raise HTTPException(status_code=404, detail="Question not found")
 
     # Convert submitted steps to readable strings
-    steps_text = [_latex_to_sympy_str(s) for s in req.latex_steps if s.strip()]
+    steps_text = [latex_to_sympy_str(s) for s in req.latex_steps if s.strip()]
     current_step = steps_text[req.step_index] if req.step_index < len(steps_text) else ""
 
     from ai_engine import get_ai_response
@@ -515,6 +335,62 @@ async def get_step_hint(
     return {"hint": hint}
 
 
+def _logged_steps(submission):
+    return [
+        {"step": row.step_number, "expression": row.expression,
+         "valid": row.is_valid, "error": row.error_message}
+        for row in sorted(submission.step_logs, key=lambda row: row.step_number)
+    ]
+
+
+@router.get("/reviews")
+def pending_reviews(db: Session = Depends(get_db), current_user: User = Depends(_resolve_user)):
+    if current_user.role != "teacher":
+        raise HTTPException(status_code=403, detail="Teacher access required")
+    attempts = db.query(Submission).join(Question).options(
+        selectinload(Submission.step_logs), selectinload(Submission.user), selectinload(Submission.question)
+    ).filter(Question.created_by == current_user.id, Submission.verdict == REVIEW).order_by(
+        Submission.submitted_at
+    ).all()
+    return [{
+        "id": attempt.id, "student": attempt.user.username, "problem": attempt.question.problem_expr,
+        "question": attempt.question.title, "steps": _logged_steps(attempt),
+        "answer": json.loads(attempt.question.reference_json or "{}").get("correct_answer"),
+    } for attempt in attempts]
+
+
+class ReviewDecision(BaseModel):
+    decisions: dict[int, StrictBool]
+    complete: StrictBool
+
+
+@router.post("/reviews/{submission_id}")
+def resolve_review(submission_id: int, req: ReviewDecision, db: Session = Depends(get_db),
+                   current_user: User = Depends(_resolve_user)):
+    if current_user.role != "teacher":
+        raise HTTPException(status_code=403, detail="Teacher access required")
+    attempt = db.query(Submission).join(Question).filter(
+        Submission.id == submission_id, Question.created_by == current_user.id
+    ).with_for_update().first()
+    if not attempt:
+        raise HTTPException(status_code=404, detail="Submission not found")
+    if attempt.verdict != REVIEW:
+        raise HTTPException(status_code=409, detail="This submission has already been graded.")
+    pending = {row.step_number: row for row in attempt.step_logs if row.is_valid is None}
+    if req.decisions.keys() != pending.keys():
+        raise HTTPException(status_code=422, detail="Please decide each pending step and only those steps.")
+    for number, row in pending.items():
+        row.is_valid = req.decisions[number]
+        row.error_message = "Approved by your teacher." if row.is_valid else "Your teacher marked this step incorrect."
+        row.error_type = None if row.is_valid else "other"
+    verdict, score, xp = summarize(_logged_steps(attempt), req.complete)
+    attempt.verdict, attempt.score, attempt.is_correct = verdict, score, verdict == "Correct"
+    student = db.query(User).filter_by(id=attempt.user_id).with_for_update().one()
+    _award_xp(student, xp)
+    db.commit()
+    return {"verdict": verdict, "score": score}
+
+
 @router.get("/submissions")
 def get_submissions(
     db: Session = Depends(get_db),
@@ -529,8 +405,9 @@ def get_submissions(
             "id": s.id,
             "question_id": s.question_id,
             "question_title": s.question.title if s.question else "Unknown",
-            "is_correct": s.is_correct,
-            "score": s.score,
+            "is_correct": s.reported_correct,
+            "verdict": s.verdict or ("Correct" if s.is_correct else "Incorrect"),
+            "score": s.reported_score,
             "time_taken": s.time_taken,
             "steps": json.loads(s.steps_json),
             "submitted_at": str(s.submitted_at)
@@ -552,17 +429,9 @@ def get_submission_detail(
     if not submission:
         raise HTTPException(status_code=404, detail="Submission not found")
 
-    step_logs = sorted(submission.step_logs, key=lambda step: step.step_number)
-    steps = [
-        {
-            "step": step.step_number,
-            "expression": step.expression,
-            "valid": step.is_valid,
-            "error": step.error_message,
-        }
-        for step in step_logs
-    ]
+    steps = _logged_steps(submission)
     question = submission.question
+    reference = stored_reference(db, question) if question else {}
 
     return {
         "id": submission.id,
@@ -573,16 +442,14 @@ def get_submission_detail(
         "subject": question.subject if question else "",
         "unit_name": question.unit_name if question else "",
         "validation_strategy": question.validation_strategy if question else "",
-        "is_correct": submission.is_correct,
-        "score": submission.score,
+        "is_correct": submission.reported_correct,
+        "score": submission.reported_score,
         "time_taken": submission.time_taken,
         "submitted_at": str(submission.submitted_at),
         "steps": steps,
-        "verdict": "Correct" if submission.is_correct else "Incorrect",
-        "correct_answer": compute_correct_answer(
-            question.problem_expr if question else "",
-            question.validation_strategy if question else "",
-        ),
+        "verdict": submission.verdict or ("Correct" if submission.is_correct else "Incorrect"),
+        "correct_answer": reference.get("correct_answer"),
+        "reference_status": reference.get("status"),
     }
 
 

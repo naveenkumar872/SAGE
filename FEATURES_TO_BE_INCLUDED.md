@@ -2,7 +2,6 @@
 
 > This document lists all features that need to be integrated into the current SAGE platform
 > to make it a unique, classroom-grade tool that is structurally different from ChatGPT or Gemini.
->
 > Current state: SAGE validates student math steps using SymPy + LLM and monitors students.
 > Target state: SAGE is classroom infrastructure — teachers assign, students attempt, the system analyses reasoning at the step level.
 

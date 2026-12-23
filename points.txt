@@ -17,3 +17,5 @@ In SAGE, we combine an LLM for reasoning and step-by-step explanations with SymP
 Our focus is on the complete educational workflow: evaluating student submissions, providing meaningful feedback, identifying learning gaps, and helping teachers monitor student performance.
 
 So, the distinction is that ChatGPT and Gemini primarily provide general-purpose AI assistance, whereas SAGE aims to provide a specialized, verifiable and education-oriented mathematical learning and assessment platform.
+
+

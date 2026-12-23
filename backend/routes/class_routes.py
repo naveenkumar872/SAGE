@@ -417,8 +417,8 @@ def get_assignment(
             ).order_by(Submission.submitted_at.desc()).first()
             questions[i]["my_submission"] = {
                 "id":         sub.id if sub else None,
-                "is_correct": sub.is_correct if sub else None,
-                "score":      sub.score if sub else None,
+                "is_correct": sub.reported_correct if sub else None,
+                "score":      sub.reported_score if sub else None,
                 "submitted_at": str(sub.submitted_at) if sub else None,
             }
 
@@ -791,6 +791,7 @@ def get_assignment_leaderboard(
             best = (
                 db.query(Submission)
                 .filter(Submission.user_id == sid, Submission.question_id == qid)
+                .filter(Submission.verdict.is_(None) | (Submission.verdict != "Needs Review"))
                 .order_by(Submission.score.desc(), Submission.time_taken.asc())
                 .first()
             )

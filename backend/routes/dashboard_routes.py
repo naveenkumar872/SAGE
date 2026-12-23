@@ -20,66 +20,130 @@ def _resolve_user(user_data: dict = Depends(get_current_user), db: Session = Dep
 
 @router.get("/teacher")
 def teacher_dashboard(
+    class_id: int = None,   # optional — filter to a specific class
     db: Session = Depends(get_db),
     current_user: User = Depends(_resolve_user)
 ):
     if current_user.role != "teacher":
         raise HTTPException(status_code=403, detail="Only teachers can access this dashboard")
 
-    # Get all submissions
-    submissions = db.query(Submission).order_by(Submission.submitted_at.desc()).all()
+    from models import Class, ClassMember
 
-    # Get student stats
-    students = db.query(User).filter(User.role == "student").all()
+    # ── Resolve student scope ──────────────────────────────────────────────────
+    # If class_id provided, only show students in that class (and verify it's theirs)
+    if class_id:
+        cls = db.query(Class).filter(
+            Class.id == class_id,
+            Class.teacher_id == current_user.id
+        ).first()
+        if not cls:
+            raise HTTPException(status_code=404, detail="Class not found or not yours")
+
+        member_ids = [m.student_id for m in db.query(ClassMember).filter(
+            ClassMember.class_id == class_id
+        ).all()]
+        students = db.query(User).filter(
+            User.id.in_(member_ids),
+            User.role == "student"
+        ).all() if member_ids else []
+    else:
+        # No filter — show all students across all teacher's classes
+        # Gather all student IDs in any class this teacher owns
+        teacher_class_ids = [c.id for c in db.query(Class).filter(
+            Class.teacher_id == current_user.id
+        ).all()]
+        if teacher_class_ids:
+            member_ids = [m.student_id for m in db.query(ClassMember).filter(
+                ClassMember.class_id.in_(teacher_class_ids)
+            ).all()]
+            students = db.query(User).filter(
+                User.id.in_(member_ids),
+                User.role == "student"
+            ).all() if member_ids else []
+        else:
+            # Teacher has no classes yet — fall back to all students
+            students = db.query(User).filter(User.role == "student").all()
+
+    student_ids = [s.id for s in students]
+
+    # ── Submissions scoped to these students ──────────────────────────────────
+    if student_ids:
+        submissions = db.query(Submission).filter(
+            Submission.user_id.in_(student_ids)
+        ).order_by(Submission.submitted_at.desc()).all()
+    else:
+        submissions = []
+
+    # ── Student stats ─────────────────────────────────────────────────────────
     student_stats = []
     for student in students:
         student_submissions = [s for s in submissions if s.user_id == student.id]
-        total = len(student_submissions)
+        total   = len(student_submissions)
         correct = sum(1 for s in student_submissions if s.is_correct)
-        avg_score = sum(s.score for s in student_submissions) / total if total > 0 else 0
+        scores = [s.score for s in student_submissions if s.reported_score is not None]
+        avg_score = sum(scores) / len(scores) if scores else 0
 
         student_stats.append({
-            "id": student.id,
-            "username": student.username,
-            "email": student.email,
-            "total_submissions": total,
-            "correct_submissions": correct,
-            "accuracy": round((correct / total) * 100, 1) if total > 0 else 0,
-            "avg_score": round(avg_score, 1),
-            "avg_attempts": round(total / max(len(set(s.question_id for s in student_submissions)), 1), 1) if student_submissions else 0,
+            "id":                 student.id,
+            "username":           student.username,
+            "email":              student.email,
+            "total_submissions":  total,
+            "correct_submissions":correct,
+            "accuracy":           round((correct / len(scores)) * 100, 1) if scores else 0,
+            "avg_score":          round(avg_score, 1),
+            "avg_attempts":       round(total / max(len(set(s.question_id for s in student_submissions)), 1), 1) if student_submissions else 0,
         })
 
-    # Sort by accuracy (ascending) to show weak students first
     student_stats.sort(key=lambda s: s["accuracy"])
 
-    # Overall stats
-    total_questions = db.query(Question).count()
-    total_submissions = len(submissions)
-    total_correct = sum(1 for s in submissions if s.is_correct)
+    # ── Overview counts ───────────────────────────────────────────────────────
+    if class_id:
+        # Questions scoped to this class via assignments
+        from models import Assignment, AssignmentQuestion
+        assignment_ids = [a.id for a in db.query(Assignment).filter(
+            Assignment.class_id == class_id
+        ).all()]
+        if assignment_ids:
+            q_ids = list(set(
+                aq.question_id for aq in db.query(AssignmentQuestion).filter(
+                    AssignmentQuestion.assignment_id.in_(assignment_ids)
+                ).all()
+            ))
+            total_questions = len(q_ids)
+        else:
+            total_questions = 0
+    else:
+        total_questions = db.query(Question).filter(
+            Question.created_by == current_user.id
+        ).count()
 
-    # Recent submissions
+    total_submissions = len(submissions)
+    graded = sum(s.reported_score is not None for s in submissions)
+    total_correct     = sum(1 for s in submissions if s.is_correct)
+
+    # ── Recent submissions ────────────────────────────────────────────────────
     recent = []
     for s in submissions[:20]:
         recent.append({
-            "id": s.id,
-            "student": s.user.username if s.user else "Unknown",
-            "question": s.question.title if s.question else "Unknown",
-            "is_correct": s.is_correct,
-            "score": s.score,
+            "id":           s.id,
+            "student":      s.user.username if s.user else "Unknown",
+            "question":     s.question.title if s.question else "Unknown",
+            "is_correct":   s.reported_correct,
+            "score":        s.reported_score,
             "submitted_at": str(s.submitted_at)
         })
 
     return {
         "overview": {
-            "total_questions": total_questions,
-            "total_submissions": total_submissions,
-            "total_correct": total_correct,
-            "overall_accuracy": round((total_correct / total_submissions) * 100, 1) if total_submissions > 0 else 0
+            "total_questions":    total_questions,
+            "total_submissions":  total_submissions,
+            "total_correct":      total_correct,
+            "overall_accuracy":   round((total_correct / graded) * 100, 1) if graded else 0,
+            "filtered_class_id":  class_id,
         },
-        "student_stats": student_stats,
-        "recent_submissions": recent
+        "student_stats":      student_stats,
+        "recent_submissions": recent,
     }
-
 
 @router.get("/student")
 def student_dashboard(
@@ -92,11 +156,14 @@ def student_dashboard(
 
     total = len(submissions)
     correct = sum(1 for s in submissions if s.is_correct)
-    avg_score = sum(s.score for s in submissions) / total if total > 0 else 0
+    scores = [s.score for s in submissions if s.reported_score is not None]
+    avg_score = sum(scores) / len(scores) if scores else 0
 
     # Per-question breakdown
     question_stats = {}
     for s in submissions:
+        if s.reported_score is None:
+            continue
         qid = s.question_id
         if qid not in question_stats:
             question_stats[qid] = {
@@ -119,8 +186,8 @@ def student_dashboard(
             "id": s.id,
             "question_id": s.question_id,
             "question_title": s.question.title if s.question else "Unknown",
-            "is_correct": s.is_correct,
-            "score": s.score,
+            "is_correct": s.reported_correct,
+            "score": s.reported_score,
             "steps": json.loads(s.steps_json),
             "submitted_at": str(s.submitted_at)
         })
@@ -128,6 +195,8 @@ def student_dashboard(
     # Category Mastery Logic
     categories = {}
     for s in submissions:
+        if s.reported_score is None:
+            continue
         topic = s.question.topic if s.question else "General"
         if topic not in categories:
             categories[topic] = {"total": 0, "correct": 0}
@@ -144,7 +213,7 @@ def student_dashboard(
         "overview": {
             "total_submissions": total,
             "correct_submissions": correct,
-            "accuracy": round((correct / total) * 100, 1) if total > 0 else 0,
+            "accuracy": round((correct / len(scores)) * 100, 1) if scores else 0,
             "avg_score": round(avg_score, 1),
             "xp": current_user.xp,
             "level": current_user.level
@@ -250,7 +319,7 @@ def get_question_step_analysis(
     logs = (
         db.query(StepLog)
         .join(Submission, Submission.id == StepLog.submission_id)
-        .filter(Submission.question_id == question_id)
+        .filter(Submission.question_id == question_id, StepLog.is_valid.isnot(None))
         .all()
     )
 
@@ -340,8 +409,8 @@ def get_flagged_submissions(
                 "flag":           s.integrity_flag,
                 "flag_label":     FLAG_LABELS.get(s.integrity_flag, s.integrity_flag),
                 "flag_reason":    s.flag_reason,
-                "score":          round(s.score, 1),
-                "is_correct":     s.is_correct,
+                "score":          round(s.score, 1) if s.reported_score is not None else None,
+                "is_correct":     s.reported_correct,
                 "time_taken":     s.time_taken,
                 "submitted_at":   str(s.submitted_at),
             }
@@ -367,7 +436,7 @@ def download_teacher_report(
     for s in submissions:
         student_name = s.user.username if s.user else "Unknown"
         question_title = s.question.title if s.question else "Unknown"
-        writer.writerow([s.id, student_name, question_title, s.score, s.is_correct, str(s.submitted_at)])
+        writer.writerow([s.id, student_name, question_title, s.reported_score, s.reported_correct, str(s.submitted_at)])
         
     output.seek(0)
     return StreamingResponse(

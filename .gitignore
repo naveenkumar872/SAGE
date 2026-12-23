@@ -71,6 +71,7 @@ maths_platform.db
 *.log
 logs/
 tmp/
+/exports/SAGE-Question-Answers.xlsx
 
 # ── Test output files ─────────────────────────────────────────
 backend/out.json
@@ -80,6 +81,9 @@ backend/test_output*.json
 backend/test_tmp.py
 backend/test_validation.py
 backend/test*.py
+!backend/test_latex_steps.py
+!backend/test_card_probability.py
+!backend/test_references.py
 test.py
 test2.py
 

@@ -16,7 +16,46 @@ if DB_URL.startswith("postgres://"):
 if DB_URL.startswith("sqlite"):
     raise RuntimeError("SQLite is disabled for this backend. Set DATABASE_URL to the hosted PostgreSQL database.")
 
-engine = create_engine(DB_URL, pool_pre_ping=True, pool_recycle=280, pool_size=5, max_overflow=10) # neon db timeout safe
+# ── Engine creation ───────────────────────────────────────────────────────────
+# TiDB Cloud (MySQL) requires SSL; PostgreSQL (Neon) does not.
+if "tidbcloud" in DB_URL or "tidb" in DB_URL.lower():
+    connect_args = {
+        "ssl": {
+            "ssl_mode": "VERIFY_IDENTITY",
+        }
+    }
+    # pymysql uses ssl dict; if cert verification fails fall back gracefully
+    try:
+        engine = create_engine(
+            DB_URL,
+            connect_args=connect_args,
+            pool_pre_ping=True,
+            pool_recycle=280,
+            pool_size=5,
+            max_overflow=10,
+        )
+        # test connection
+        with engine.connect() as _c:
+            _c.execute(text("SELECT 1"))
+    except Exception:
+        # Fallback: skip cert verification
+        connect_args = {"ssl": {"ssl_mode": "REQUIRED"}}
+        engine = create_engine(
+            DB_URL,
+            connect_args=connect_args,
+            pool_pre_ping=True,
+            pool_recycle=280,
+            pool_size=5,
+            max_overflow=10,
+        )
+else:
+    engine = create_engine(
+        DB_URL,
+        pool_pre_ping=True,
+        pool_recycle=280,
+        pool_size=5,
+        max_overflow=10,
+    )
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
 
@@ -30,6 +69,9 @@ def ensure_schema():
 
     question_columns = {column["name"] for column in inspector.get_columns("questions")}
     statements = []
+
+    if "reference_json" not in question_columns:
+        statements.append(text("ALTER TABLE questions ADD COLUMN reference_json TEXT"))
 
     if "allow_copy_paste" not in question_columns:
         statements.append(
@@ -67,6 +109,8 @@ def ensure_schema():
     # Submission table updates
     if inspector.has_table("submissions"):
         sub_columns = {column["name"] for column in inspector.get_columns("submissions")}
+        if "verdict" not in sub_columns:
+            statements.append(text("ALTER TABLE submissions ADD COLUMN verdict VARCHAR(24)"))
         if "time_taken" not in sub_columns:
             statements.append(text("ALTER TABLE submissions ADD COLUMN time_taken INTEGER NOT NULL DEFAULT 0"))
 

@@ -4,6 +4,7 @@ SymPy-based step validation engine for SAGE — Symbolic AI for Guided Education
 import ast
 import re
 from fractions import Fraction
+from typing import NamedTuple
 
 from sympy import (
     E,
@@ -764,7 +765,7 @@ def validate_integral_steps(steps: list[str], problem_expr_str: str) -> dict:
 
         # Preprocess the step before parsing
         preprocessed_step = preprocess_text(step_text)
-        parsed = parse_expression(preprocessed_step)
+        parsed = parse_expression_candidate(preprocessed_step)
         
         # Check if this is a pure text explanation (mostly letters/punctuation, no real math)
         is_explanatory = (preprocessed_step and 
@@ -846,7 +847,7 @@ def validate_integral_steps(steps: list[str], problem_expr_str: str) -> dict:
         stopped = True
 
     if all_valid and results:
-        last_step = parse_expression(preprocess_text(steps[-1]))
+        last_step = parse_expression_candidate(steps[-1])
         if last_step is not None:
             if is_definite:
                 # For definite integrals, last step must match the numerical answer
@@ -1800,12 +1801,102 @@ def validate_laplace_family_steps(steps: list[str], problem_expr_str: str) -> di
     }
 
 
+_RANK_COUNT = 4
+_DECK_SIZE = 52
+_RANK_PROBABILITY = Fraction(_RANK_COUNT, _DECK_SIZE)
+
+
+def _standard_deck_rank(problem: str) -> str | None:
+    """Identify the single-rank event covered by the standard deck answer key."""
+    text = (problem or "").lower()
+    ranks = set(re.findall(r"\b(king|queen|ace|jack)s?\b", text))
+    if len(ranks) != 1 or not re.search(r"\b(?:deck|cards?|probability|draw\w*)\b", text):
+        return None
+    if re.search(
+        r"\b(?:two|three|both|red|black|hearts?|diamonds?|spades?|clubs?|jokers?|"
+        r"not|except|given that|conditional|replacement|removed|decks|or)\b|"
+        r"\b(?!52\b|1\b)\d+[- ]*cards?\b", text
+    ):
+        return None
+    return ranks.pop()
+
+
+class _CardCheck(NamedTuple):
+    has_probability: bool = False
+    error: str | None = None
+
+
+def _check_card_step(text: str, rank: str) -> _CardCheck | None:
+    """Check every count and probability on the line. None means unsupported notation."""
+    compact = re.sub(r"\s+|\\left|\\right", "", preprocess_text(text).lower())
+    compact = re.sub(r"\\?frac\{([^{}]+)\}\{([^{}]+)\}", r"\1/\2", compact)
+    has_probability = False
+    unsupported = False
+    # Worked solutions may put multiple claims in one row, including "A = the 4 kings, so n(A) = 4."
+    for statement in re.split(r"[,;]|\.(?=[a-z])", compact):
+        statement = statement.removesuffix(".").removeprefix("so")
+        statement = re.sub(rf"^(?:thereare|a=the)?(\d+){rank}s?(?:inastandarddeck)?$", r"n(a)=\1", statement)
+        statement = re.sub(r"^(?:thereare|s=the)?(\d+)cards?(?:inastandarddeck)?$", r"n(s)=\1", statement)
+        label, separator, rhs = statement.partition("=")
+        if not separator:
+            label, rhs = "", statement
+        is_probability = label in ("", "p", "p(a)", f"p({rank})", f"p({rank[0]})")
+        if label in ("n(a)", f"n({rank})", f"n({rank[0]})", "favorableoutcomes", "favourableoutcomes"):
+            expected = _RANK_COUNT
+            rhs = rhs.removesuffix(f"{rank}s")
+            error = f"Incorrect favorable count. A standard deck contains 4 {rank}s, so n(A) = 4."
+        elif label in ("n(s)", "totaloutcomes", "totalcards"):
+            expected = _DECK_SIZE
+            rhs = rhs.removesuffix("cards")
+            error = "Incorrect total count. A standard deck contains 52 cards, so n(S) = 52."
+        elif is_probability:
+            expected = _RANK_PROBABILITY
+            error = f"Incorrect probability. With 4 {rank}s among 52 cards, the probability is 4/52 = 1/13."
+        else:
+            unsupported = True
+            continue
+
+        for value in rhs.split("="):
+            if is_probability and value in ("n(a)/n(s)", "favorable/total", "favourable/total"):
+                continue
+            if not re.fullmatch(r"[+-]?(?:\d+(?:/\d+)?|\d*\.\d+)", value):
+                unsupported = True
+                continue
+            has_probability |= is_probability
+            try:
+                number = Fraction(value)
+            except (ValueError, ZeroDivisionError):
+                return _CardCheck(has_probability, "Use a valid number with a nonzero denominator.")
+            # Accept rounded probabilities such as 0.077 and 0.0769.
+            if is_probability and "." in value:
+                places = len(value.split(".")[1])
+                if places >= 3 and number == round(expected, places):
+                    continue
+            if number != expected:
+                return _CardCheck(has_probability, error)
+    return None if unsupported else _CardCheck(has_probability)
+
+
+def enforce_card_checks(result: dict, problem: str, steps: list[str]) -> None:
+    """Keep an AI evaluation from overriding contradictions in the submitted work."""
+    rank = _standard_deck_rank(problem)
+    if not rank:
+        return
+    for row, submitted in zip(result["steps"], steps):
+        check = _check_card_step(submitted, rank)
+        if check and check.error:
+            row.update(expression=submitted, valid=False, error=check.error, feedback=None)
+            result["verdict"] = "Incorrect"
+            result["overall_feedback"] = "Check the marked lines against the counts in a standard deck."
+
+
 def validate_probability_stats_steps(steps: list[str], problem_expr_str: str) -> dict:
     """Validation for probability, distributions, and hypothesis-testing workflows."""
     lowered_problem = (problem_expr_str or "").lower()
     bayes_problem = "bayes" in lowered_problem or "p(a|b)" in lowered_problem or "conditional probability" in lowered_problem
     coin_problem = any(token in lowered_problem for token in ["coin", "toss", "heads", "tails"])
-    card_problem = any(token in lowered_problem for token in ["card", "deck", "king", "queen", "ace", "spade", "heart", "diamond", "club"])
+    card_rank = _standard_deck_rank(lowered_problem)
+    card_problem = any(token in lowered_problem for token in ["card", "deck", "king", "queen", "ace", "jack", "spade", "heart", "diamond", "club"])
     test_problem = any(token in lowered_problem for token in ["t-test", "t test", "chi-square", "chi square", "f-test", "f test", "anova", "regression", "correlation"])
     distribution_problem = any(token in lowered_problem for token in ["binomial", "poisson", "normal", "mgf", "mean", "variance", "random variable", "distribution"])
 
@@ -1846,32 +1937,21 @@ def validate_probability_stats_steps(steps: list[str], problem_expr_str: str) ->
                 saw_formula = True
                 if any(token in compact for token in ["=1/2", "=0.5"]):
                     saw_final = True
+        elif card_rank:
+            check = _check_card_step(step_text, card_rank)
+            if check:
+                valid = check.error is None
+                message = check.error
+                saw_final |= check.has_probability
         elif card_problem:
-            wrong_king_count = "king" in lowered_problem and (
-                "5/52" in compact
-                or "n(a)=5" in compact
-                or "favorableoutcomes=5" in compact
-                or "favourableoutcomes=5" in compact
-            )
-            if wrong_king_count:
-                valid = False
-                message = "A standard deck has 4 kings. Recheck the favorable-outcome count before computing the probability."
-            elif any(token in line for token in ["standard deck", "52 cards", "total outcomes", "n(s)=52", "n(s) = 52"]):
+            if any(token in line for token in ["standard deck", "52 cards", "total outcomes", "n(s)=52", "n(s) = 52"]):
                 valid = True
                 message = "Good: identified the 52 equally likely cards in a standard deck."
-                saw_formula = True
-            elif "king" in lowered_problem and any(token in compact for token in ["4kings", "n(a)=4", "favorableoutcomes=4", "favourableoutcomes=4"]):
-                valid = True
-                message = "Correctly counts the favorable outcomes: 4 kings."
                 saw_formula = True
             elif any(token in compact for token in ["p(a)=n(a)/n(s)", "p= favorable/total".replace(" ", "")]):
                 valid = True
                 message = "States the appropriate probability formula."
                 saw_formula = True
-            elif "king" in lowered_problem and any(token in compact for token in ["4/52", "1/13", "0.0769", "0.077"]):
-                valid = True
-                message = "Correct final probability for drawing a king."
-                saw_final = True
         elif test_problem:
             if any(token in line for token in ["h0", "h1", "null hypothesis", "alternative hypothesis"]):
                 valid = True
@@ -1958,7 +2038,7 @@ def validate_probability_stats_steps(steps: list[str], problem_expr_str: str) ->
             }
         )
 
-    if card_problem and "king" in lowered_problem and not saw_final and results:
+    if card_rank and not saw_final and results:
         all_valid = False
         results.append(
             {
@@ -2447,38 +2527,18 @@ def validate_general_steps(steps: list[str], problem_expr_str: str) -> dict:
     }
 
 
-def validate_steps(steps: list[str], problem_expr_str: str, problem_type: str = "integral") -> dict:
-    """Dispatch validation based on problem type."""
-    resolved_type = problem_type or infer_problem_type(problem_expr_str)
+def validate_steps(steps: list[str], problem_expr_str: str, problem_type: str = "integral", *,
+                   reference: dict | None = None) -> dict:
+    """Use the same local grader for saved questions and standalone callers."""
+    from step_checks import grade
 
-    # L-notation (L[...], L^-1[...]) always indicates a transform problem
-    if re.search(r"(?<![A-Za-z])L\s*[\[\{]", problem_expr_str or "") or re.search(r"(?<![A-Za-z])L\s*\^", problem_expr_str or ""):
-        resolved_type = "transform"
+    if reference is None:
+        import json
+        from question_reference import generate_reference
 
-    if problem_type == "matrix":
-        return validate_matrix_steps(steps, problem_expr_str)
-    if resolved_type == "matrix":
-        return validate_matrix_steps(steps, problem_expr_str)
-    # Fourier coefficient sub-types: each question finds one coefficient
-    if problem_type == "fourier_a0":
-        return validate_fourier_a0_steps(steps, problem_expr_str)
-    if problem_type == "fourier_an":
-        return validate_fourier_an_steps(steps, problem_expr_str)
-    if problem_type == "fourier_bn":
-        return validate_fourier_bn_steps(steps, problem_expr_str)
-    if resolved_type == "series":
-        return validate_fourier_series_steps(steps, problem_expr_str)
-    if resolved_type == "transform":
-        return validate_laplace_family_steps(steps, problem_expr_str)
-    if resolved_type == "stats":
-        return validate_probability_stats_steps(steps, problem_expr_str)
-    if resolved_type in ["vector", "multivariable"]:
-        return validate_vector_multivariable_steps(steps, problem_expr_str)
-    if resolved_type == "ode":
-        return validate_ode_steps(steps, problem_expr_str)
-    if resolved_type == "integral":
-        return validate_integral_steps(steps, problem_expr_str)
-    return validate_general_steps(steps, problem_expr_str)
+        domain = problem_type or infer_problem_type(problem_expr_str)
+        reference = json.loads(generate_reference(problem_expr_str, domain))
+    return grade(steps, reference)
 
 
 def _format_probability_fraction(favorable: int, total: int) -> str:
@@ -2569,23 +2629,16 @@ def _stats_worked_solution(problem_expr_str: str) -> tuple[list[dict], str | Non
             f"Only one outcome gives {event}.",
         )
 
-    if any(token in lowered for token in ["card", "deck", "king", "queen", "ace", "jack"]):
-        rank_counts = {
-            "king": ("king", "the 4 kings", 4),
-            "queen": ("queen", "the 4 queens", 4),
-            "ace": ("ace", "the 4 aces", 4),
-            "jack": ("jack", "the 4 jacks", 4),
-        }
-        for token, (event_name, favorable_set, favorable) in rank_counts.items():
-            if token in lowered:
-                return build(
-                    event_name,
-                    "the 52 cards in a standard deck",
-                    favorable_set,
-                    favorable,
-                    52,
-                    f"There are {favorable} {event_name}s in a standard deck.",
-                )
+    rank = _standard_deck_rank(lowered)
+    if rank:
+        return build(
+            rank,
+            f"the {_DECK_SIZE} cards in a standard deck",
+            f"the {_RANK_COUNT} {rank}s",
+            _RANK_COUNT,
+            _DECK_SIZE,
+            f"There are {_RANK_COUNT} {rank}s in a standard deck.",
+        )
 
     return [], None
 
@@ -3077,7 +3130,7 @@ def build_learning_feedback(validation_result: dict, topic: str = "", strategy: 
     steps = validation_result.get("steps", [])
     strengths = [f"Line {step['step']}: {step['error']}" for step in steps if step.get("valid") and step.get("error")]
     clean_correct = [f"Line {step['step']} is correct." for step in steps if step.get("valid") and not step.get("error")]
-    mistakes = [f"Line {step['step']}: {step['error']}" for step in steps if not step.get("valid") and step.get("error")]
+    mistakes = [f"Line {step['step']}: {step['error']}" for step in steps if step.get("valid") is False and step.get("error")]
 
     strengths = (strengths + clean_correct)[:4]
     mistakes = mistakes[:4]
@@ -3092,8 +3145,14 @@ def build_learning_feedback(validation_result: dict, topic: str = "", strategy: 
 
     if validation_result.get("verdict") == "Correct":
         summary = "All checked steps are valid."
-    elif validation_result.get("verdict") in {"Incorrect", "Needs Review", "Review Required"}:
-        summary = "Some steps need correction or teacher review before the solution is complete."
+    elif validation_result.get("verdict") in {"Needs Review", "Review Required"}:
+        summary = "Your score is pending teacher review."
+        next_step = "Your teacher can check the unresolved lines."
+    elif validation_result.get("verdict") == "Incomplete":
+        summary = "The work so far is valid. Finish with the requested result."
+        next_step = "Add your final answer."
+    elif validation_result.get("verdict") == "Incorrect":
+        summary = "Check the marked steps before resubmitting."
     else:
         summary = "Validation finished with limited confidence."
 

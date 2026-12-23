@@ -1,0 +1,5575 @@
+{
+  "meta": {
+    "python": "3.10.11",
+    "sympy": "1.13.3",
+    "os": "Windows",
+    "machine": "AMD64",
+    "sha256": {
+      "latex_steps.py": "8e9f31b3d32a7551d9aa62b2ee6fce89ee7351864cca60cb7a493714f3790148",
+      "probability_rules.py": "2881653ef83108fc43d75cb0f7c45e5a33c8f1474c9ae980c0abea4b8ecdab79",
+      "question_reference.py": "9cd66439b389e99aeabe9dda5341423dea901e6eb235a0ec22d54814e095f785",
+      "reference_math.py": "47f1e43cc3fc0b38bd832f38c0cef64bc9232d6e2e65b667cb80f07a6d7efe77",
+      "step_checks.py": "280be1e09fc2a456e6fab38a8fda3eec6e4900766ebeb61c5073b00b950e43b2"
+    }
+  },
+  "summary": {
+    "full": {
+      "decided": 138,
+      "agreement": 126,
+      "bad_admitted": 12,
+      "good_admitted": 48,
+      "median_ms": 1.1294,
+      "p95_ms": 7.5381,
+      "patterns": {
+        "direct": {
+          "Correct": 24
+        },
+        "alternative": {
+          "Correct": 24
+        },
+        "wrong_setup": {
+          "Incorrect": 24
+        },
+        "wrong_end": {
+          "Incorrect": 24
+        },
+        "unfinished": {
+          "Incomplete": 24
+        },
+        "true_prose": {
+          "Needs Review": 24
+        },
+        "mixed": {
+          "Needs Review": 24
+        },
+        "domain": {
+          "Incorrect": 6,
+          "Needs Review": 6,
+          "Correct": 12
+        }
+      }
+    },
+    "last": {
+      "decided": 192,
+      "agreement": 120,
+      "bad_admitted": 72,
+      "good_admitted": 72,
+      "median_ms": 0.52885,
+      "p95_ms": 3.7531,
+      "patterns": {
+        "direct": {
+          "Correct": 24
+        },
+        "alternative": {
+          "Correct": 24
+        },
+        "wrong_setup": {
+          "Correct": 24
+        },
+        "wrong_end": {
+          "Incorrect": 24
+        },
+        "unfinished": {
+          "Incomplete": 24
+        },
+        "true_prose": {
+          "Correct": 24
+        },
+        "mixed": {
+          "Correct": 24
+        },
+        "domain": {
+          "Correct": 24
+        }
+      }
+    }
+  },
+  "tasks": [
+    {
+      "id": 1,
+      "domain": "stats",
+      "problem": "Find the probability of drawing a king from a standard deck of 52 cards.",
+      "answer": "1/13",
+      "reference_ms": 6.0289
+    },
+    {
+      "id": 2,
+      "domain": "stats",
+      "problem": "Find the probability of drawing a red king from a standard deck of 52 cards.",
+      "answer": "1/26",
+      "reference_ms": 1.5292
+    },
+    {
+      "id": 3,
+      "domain": "stats",
+      "problem": "Find the probability of drawing a king or queen from a standard deck of 52 cards.",
+      "answer": "2/13",
+      "reference_ms": 1.5264
+    },
+    {
+      "id": 4,
+      "domain": "stats",
+      "problem": "Find the probability of drawing a heart from a standard deck of 52 cards.",
+      "answer": "1/4",
+      "reference_ms": 1.4288
+    },
+    {
+      "id": 5,
+      "domain": "stats",
+      "problem": "Find the probability of drawing a face card from a standard deck of 52 cards.",
+      "answer": "3/13",
+      "reference_ms": 1.4466
+    },
+    {
+      "id": 6,
+      "domain": "stats",
+      "problem": "Find the probability of drawing a black card from a standard deck of 52 cards.",
+      "answer": "1/2",
+      "reference_ms": 1.4476
+    },
+    {
+      "id": 7,
+      "domain": "algebra",
+      "problem": "2*x+3=5",
+      "answer": "x = 1",
+      "reference_ms": 154.9787
+    },
+    {
+      "id": 8,
+      "domain": "algebra",
+      "problem": "3*x+3=9",
+      "answer": "x = 2",
+      "reference_ms": 26.8667
+    },
+    {
+      "id": 9,
+      "domain": "algebra",
+      "problem": "4*x+3=15",
+      "answer": "x = 3",
+      "reference_ms": 28.2859
+    },
+    {
+      "id": 10,
+      "domain": "algebra",
+      "problem": "5*x+3=23",
+      "answer": "x = 4",
+      "reference_ms": 40.2812
+    },
+    {
+      "id": 11,
+      "domain": "algebra",
+      "problem": "6*x+3=33",
+      "answer": "x = 5",
+      "reference_ms": 37.9535
+    },
+    {
+      "id": 12,
+      "domain": "algebra",
+      "problem": "7*x+3=45",
+      "answer": "x = 6",
+      "reference_ms": 27.6883
+    },
+    {
+      "id": 13,
+      "domain": "integral",
+      "problem": "integrate(2*x,(x,0,2))",
+      "answer": "4",
+      "reference_ms": 163.8517
+    },
+    {
+      "id": 14,
+      "domain": "integral",
+      "problem": "integrate(4*x,(x,0,3))",
+      "answer": "18",
+      "reference_ms": 15.7609
+    },
+    {
+      "id": 15,
+      "domain": "integral",
+      "problem": "integrate(6*x,(x,0,4))",
+      "answer": "48",
+      "reference_ms": 16.1183
+    },
+    {
+      "id": 16,
+      "domain": "integral",
+      "problem": "integrate(8*x,(x,0,5))",
+      "answer": "100",
+      "reference_ms": 17.3199
+    },
+    {
+      "id": 17,
+      "domain": "integral",
+      "problem": "integrate(10*x,(x,0,6))",
+      "answer": "180",
+      "reference_ms": 16.7468
+    },
+    {
+      "id": 18,
+      "domain": "integral",
+      "problem": "integrate(12*x,(x,0,7))",
+      "answer": "294",
+      "reference_ms": 15.6342
+    },
+    {
+      "id": 19,
+      "domain": "ode",
+      "problem": "dy/dx=2*x+1, y(1)=3",
+      "answer": "y = x^2 + x + 1",
+      "reference_ms": 337.426
+    },
+    {
+      "id": 20,
+      "domain": "ode",
+      "problem": "dy/dx=4*x+1, y(1)=5",
+      "answer": "y = 2*x^2 + x + 2",
+      "reference_ms": 29.2993
+    },
+    {
+      "id": 21,
+      "domain": "ode",
+      "problem": "dy/dx=6*x+1, y(1)=7",
+      "answer": "y = 3*x^2 + x + 3",
+      "reference_ms": 28.5432
+    },
+    {
+      "id": 22,
+      "domain": "ode",
+      "problem": "dy/dx=8*x+1, y(1)=9",
+      "answer": "y = 4*x^2 + x + 4",
+      "reference_ms": 28.9437
+    },
+    {
+      "id": 23,
+      "domain": "ode",
+      "problem": "dy/dx=10*x+1, y(1)=11",
+      "answer": "y = 5*x^2 + x + 5",
+      "reference_ms": 26.7202
+    },
+    {
+      "id": 24,
+      "domain": "ode",
+      "problem": "dy/dx=12*x+1, y(1)=13",
+      "answer": "y = 6*x^2 + x + 6",
+      "reference_ms": 27.7258
+    }
+  ],
+  "cases": [
+    {
+      "task": 1,
+      "domain": "stats",
+      "pattern": "direct",
+      "expected": "Correct",
+      "lines": [
+        "n(A)=4",
+        "n(S)=52",
+        "P(A)=4/52"
+      ],
+      "full": "Correct",
+      "last": "Correct",
+      "checks": [
+        true,
+        true,
+        true
+      ],
+      "score": 100.0,
+      "full_ms": [
+        0.4714,
+        0.405,
+        0.4773
+      ],
+      "last_ms": [
+        0.1435,
+        0.2522,
+        0.164
+      ]
+    },
+    {
+      "task": 1,
+      "domain": "stats",
+      "pattern": "alternative",
+      "expected": "Correct",
+      "lines": [
+        "n(A')=48",
+        "P(A)=1-48/52"
+      ],
+      "full": "Correct",
+      "last": "Correct",
+      "checks": [
+        true,
+        true
+      ],
+      "score": 100.0,
+      "full_ms": [
+        0.263,
+        0.3099,
+        0.4002
+      ],
+      "last_ms": [
+        0.1673,
+        0.1645,
+        0.1883
+      ]
+    },
+    {
+      "task": 1,
+      "domain": "stats",
+      "pattern": "wrong_setup",
+      "expected": "Incorrect",
+      "lines": [
+        "n(A)=5",
+        "n(S)=52",
+        "P(A)=4/52"
+      ],
+      "full": "Incorrect",
+      "last": "Correct",
+      "checks": [
+        false,
+        true,
+        true
+      ],
+      "score": 66.66666666666667,
+      "full_ms": [
+        0.339,
+        0.3418,
+        0.4102
+      ],
+      "last_ms": [
+        0.1614,
+        0.1397,
+        0.1484
+      ]
+    },
+    {
+      "task": 1,
+      "domain": "stats",
+      "pattern": "wrong_end",
+      "expected": "Incorrect",
+      "lines": [
+        "n(A)=4",
+        "n(S)=52",
+        "P(A)=5/52"
+      ],
+      "full": "Incorrect",
+      "last": "Incorrect",
+      "checks": [
+        true,
+        true,
+        false
+      ],
+      "score": 66.66666666666667,
+      "full_ms": [
+        0.3325,
+        0.3325,
+        0.3432
+      ],
+      "last_ms": [
+        0.1393,
+        0.1318,
+        0.1493
+      ]
+    },
+    {
+      "task": 1,
+      "domain": "stats",
+      "pattern": "unfinished",
+      "expected": "Incomplete",
+      "lines": [
+        "n(A)=4",
+        "n(S)=52"
+      ],
+      "full": "Incomplete",
+      "last": "Incomplete",
+      "checks": [
+        true,
+        true
+      ],
+      "score": 66.66666666666667,
+      "full_ms": [
+        0.2134,
+        0.2081,
+        0.2193
+      ],
+      "last_ms": [
+        0.1099,
+        0.1122,
+        0.122
+      ]
+    },
+    {
+      "task": 1,
+      "domain": "stats",
+      "pattern": "true_prose",
+      "expected": "Correct",
+      "lines": [
+        "The denominator is positive.",
+        "n(A)=4",
+        "n(S)=52",
+        "P(A)=4/52"
+      ],
+      "full": "Needs Review",
+      "last": "Correct",
+      "checks": [
+        null,
+        true,
+        true,
+        true
+      ],
+      "score": null,
+      "full_ms": [
+        0.437,
+        0.4594,
+        0.4505
+      ],
+      "last_ms": [
+        0.1342,
+        0.1333,
+        0.1455
+      ]
+    },
+    {
+      "task": 1,
+      "domain": "stats",
+      "pattern": "mixed",
+      "expected": "Incorrect",
+      "lines": [
+        "The denominator is positive.",
+        "n(A)=5",
+        "n(S)=52",
+        "P(A)=4/52"
+      ],
+      "full": "Needs Review",
+      "last": "Correct",
+      "checks": [
+        null,
+        false,
+        true,
+        true
+      ],
+      "score": null,
+      "full_ms": [
+        0.4529,
+        0.4631,
+        0.4786
+      ],
+      "last_ms": [
+        0.1349,
+        0.1333,
+        0.1318
+      ]
+    },
+    {
+      "task": 1,
+      "domain": "stats",
+      "pattern": "domain",
+      "expected": "Incorrect",
+      "lines": [
+        "n(A)=4+0/0",
+        "P(A)=4/52"
+      ],
+      "full": "Incorrect",
+      "last": "Correct",
+      "checks": [
+        false,
+        true
+      ],
+      "score": 50.0,
+      "full_ms": [
+        0.2759,
+        0.2846,
+        0.2825
+      ],
+      "last_ms": [
+        0.1315,
+        0.1373,
+        0.1443
+      ]
+    },
+    {
+      "task": 2,
+      "domain": "stats",
+      "pattern": "direct",
+      "expected": "Correct",
+      "lines": [
+        "n(A)=2",
+        "n(S)=52",
+        "P(A)=2/52"
+      ],
+      "full": "Correct",
+      "last": "Correct",
+      "checks": [
+        true,
+        true,
+        true
+      ],
+      "score": 100.0,
+      "full_ms": [
+        0.3251,
+        0.4873,
+        0.3581
+      ],
+      "last_ms": [
+        0.1217,
+        0.1402,
+        0.1246
+      ]
+    },
+    {
+      "task": 2,
+      "domain": "stats",
+      "pattern": "alternative",
+      "expected": "Correct",
+      "lines": [
+        "n(A')=50",
+        "P(A)=1-50/52"
+      ],
+      "full": "Correct",
+      "last": "Correct",
+      "checks": [
+        true,
+        true
+      ],
+      "score": 100.0,
+      "full_ms": [
+        0.2361,
+        0.2421,
+        0.2402
+      ],
+      "last_ms": [
+        0.1451,
+        0.1431,
+        0.1578
+      ]
+    },
+    {
+      "task": 2,
+      "domain": "stats",
+      "pattern": "wrong_setup",
+      "expected": "Incorrect",
+      "lines": [
+        "n(A)=3",
+        "n(S)=52",
+        "P(A)=2/52"
+      ],
+      "full": "Incorrect",
+      "last": "Correct",
+      "checks": [
+        false,
+        true,
+        true
+      ],
+      "score": 66.66666666666667,
+      "full_ms": [
+        0.3053,
+        0.3254,
+        0.3216
+      ],
+      "last_ms": [
+        0.1406,
+        0.1263,
+        0.1296
+      ]
+    },
+    {
+      "task": 2,
+      "domain": "stats",
+      "pattern": "wrong_end",
+      "expected": "Incorrect",
+      "lines": [
+        "n(A)=2",
+        "n(S)=52",
+        "P(A)=3/52"
+      ],
+      "full": "Incorrect",
+      "last": "Incorrect",
+      "checks": [
+        true,
+        true,
+        false
+      ],
+      "score": 66.66666666666667,
+      "full_ms": [
+        0.3057,
+        0.318,
+        0.296
+      ],
+      "last_ms": [
+        0.1315,
+        0.1211,
+        0.1316
+      ]
+    },
+    {
+      "task": 2,
+      "domain": "stats",
+      "pattern": "unfinished",
+      "expected": "Incomplete",
+      "lines": [
+        "n(A)=2",
+        "n(S)=52"
+      ],
+      "full": "Incomplete",
+      "last": "Incomplete",
+      "checks": [
+        true,
+        true
+      ],
+      "score": 66.66666666666667,
+      "full_ms": [
+        0.1892,
+        0.2035,
+        0.2011
+      ],
+      "last_ms": [
+        0.0993,
+        0.1012,
+        0.1073
+      ]
+    },
+    {
+      "task": 2,
+      "domain": "stats",
+      "pattern": "true_prose",
+      "expected": "Correct",
+      "lines": [
+        "The denominator is positive.",
+        "n(A)=2",
+        "n(S)=52",
+        "P(A)=2/52"
+      ],
+      "full": "Needs Review",
+      "last": "Correct",
+      "checks": [
+        null,
+        true,
+        true,
+        true
+      ],
+      "score": null,
+      "full_ms": [
+        0.5571,
+        0.4073,
+        0.4007
+      ],
+      "last_ms": [
+        0.2746,
+        0.121,
+        0.1262
+      ]
+    },
+    {
+      "task": 2,
+      "domain": "stats",
+      "pattern": "mixed",
+      "expected": "Incorrect",
+      "lines": [
+        "The denominator is positive.",
+        "n(A)=3",
+        "n(S)=52",
+        "P(A)=2/52"
+      ],
+      "full": "Needs Review",
+      "last": "Correct",
+      "checks": [
+        null,
+        false,
+        true,
+        true
+      ],
+      "score": null,
+      "full_ms": [
+        0.4164,
+        0.3786,
+        0.453
+      ],
+      "last_ms": [
+        0.1264,
+        0.122,
+        0.1273
+      ]
+    },
+    {
+      "task": 2,
+      "domain": "stats",
+      "pattern": "domain",
+      "expected": "Incorrect",
+      "lines": [
+        "n(A)=2+0/0",
+        "P(A)=2/52"
+      ],
+      "full": "Incorrect",
+      "last": "Correct",
+      "checks": [
+        false,
+        true
+      ],
+      "score": 50.0,
+      "full_ms": [
+        0.2937,
+        0.2555,
+        0.2694
+      ],
+      "last_ms": [
+        0.1244,
+        0.1159,
+        0.1222
+      ]
+    },
+    {
+      "task": 3,
+      "domain": "stats",
+      "pattern": "direct",
+      "expected": "Correct",
+      "lines": [
+        "n(A)=8",
+        "n(S)=52",
+        "P(A)=8/52"
+      ],
+      "full": "Correct",
+      "last": "Correct",
+      "checks": [
+        true,
+        true,
+        true
+      ],
+      "score": 100.0,
+      "full_ms": [
+        0.3357,
+        0.3315,
+        0.3765
+      ],
+      "last_ms": [
+        0.1209,
+        0.1314,
+        0.1457
+      ]
+    },
+    {
+      "task": 3,
+      "domain": "stats",
+      "pattern": "alternative",
+      "expected": "Correct",
+      "lines": [
+        "n(A')=44",
+        "P(A)=1-44/52"
+      ],
+      "full": "Correct",
+      "last": "Correct",
+      "checks": [
+        true,
+        true
+      ],
+      "score": 100.0,
+      "full_ms": [
+        0.2673,
+        0.2397,
+        0.2539
+      ],
+      "last_ms": [
+        0.155,
+        0.1417,
+        0.1695
+      ]
+    },
+    {
+      "task": 3,
+      "domain": "stats",
+      "pattern": "wrong_setup",
+      "expected": "Incorrect",
+      "lines": [
+        "n(A)=9",
+        "n(S)=52",
+        "P(A)=8/52"
+      ],
+      "full": "Incorrect",
+      "last": "Correct",
+      "checks": [
+        false,
+        true,
+        true
+      ],
+      "score": 66.66666666666667,
+      "full_ms": [
+        0.3079,
+        0.3065,
+        0.3549
+      ],
+      "last_ms": [
+        0.1233,
+        0.1285,
+        0.1222
+      ]
+    },
+    {
+      "task": 3,
+      "domain": "stats",
+      "pattern": "wrong_end",
+      "expected": "Incorrect",
+      "lines": [
+        "n(A)=8",
+        "n(S)=52",
+        "P(A)=9/52"
+      ],
+      "full": "Incorrect",
+      "last": "Incorrect",
+      "checks": [
+        true,
+        true,
+        false
+      ],
+      "score": 66.66666666666667,
+      "full_ms": [
+        0.3395,
+        0.2964,
+        0.3068
+      ],
+      "last_ms": [
+        0.1255,
+        0.1208,
+        0.1249
+      ]
+    },
+    {
+      "task": 3,
+      "domain": "stats",
+      "pattern": "unfinished",
+      "expected": "Incomplete",
+      "lines": [
+        "n(A)=8",
+        "n(S)=52"
+      ],
+      "full": "Incomplete",
+      "last": "Incomplete",
+      "checks": [
+        true,
+        true
+      ],
+      "score": 66.66666666666667,
+      "full_ms": [
+        0.2002,
+        0.1853,
+        0.2271
+      ],
+      "last_ms": [
+        0.0973,
+        0.1004,
+        0.1324
+      ]
+    },
+    {
+      "task": 3,
+      "domain": "stats",
+      "pattern": "true_prose",
+      "expected": "Correct",
+      "lines": [
+        "The denominator is positive.",
+        "n(A)=8",
+        "n(S)=52",
+        "P(A)=8/52"
+      ],
+      "full": "Needs Review",
+      "last": "Correct",
+      "checks": [
+        null,
+        true,
+        true,
+        true
+      ],
+      "score": null,
+      "full_ms": [
+        0.4282,
+        0.4148,
+        0.393
+      ],
+      "last_ms": [
+        0.1228,
+        0.1214,
+        0.127
+      ]
+    },
+    {
+      "task": 3,
+      "domain": "stats",
+      "pattern": "mixed",
+      "expected": "Incorrect",
+      "lines": [
+        "The denominator is positive.",
+        "n(A)=9",
+        "n(S)=52",
+        "P(A)=8/52"
+      ],
+      "full": "Needs Review",
+      "last": "Correct",
+      "checks": [
+        null,
+        false,
+        true,
+        true
+      ],
+      "score": null,
+      "full_ms": [
+        0.3989,
+        0.3976,
+        0.5684
+      ],
+      "last_ms": [
+        0.1221,
+        0.1331,
+        0.1397
+      ]
+    },
+    {
+      "task": 3,
+      "domain": "stats",
+      "pattern": "domain",
+      "expected": "Incorrect",
+      "lines": [
+        "n(A)=8+0/0",
+        "P(A)=8/52"
+      ],
+      "full": "Incorrect",
+      "last": "Correct",
+      "checks": [
+        false,
+        true
+      ],
+      "score": 50.0,
+      "full_ms": [
+        0.2888,
+        0.2945,
+        0.6476
+      ],
+      "last_ms": [
+        0.1256,
+        0.1217,
+        0.1274
+      ]
+    },
+    {
+      "task": 4,
+      "domain": "stats",
+      "pattern": "direct",
+      "expected": "Correct",
+      "lines": [
+        "n(A)=13",
+        "n(S)=52",
+        "P(A)=13/52"
+      ],
+      "full": "Correct",
+      "last": "Correct",
+      "checks": [
+        true,
+        true,
+        true
+      ],
+      "score": 100.0,
+      "full_ms": [
+        0.3905,
+        0.3676,
+        0.4046
+      ],
+      "last_ms": [
+        0.1372,
+        0.1731,
+        0.1509
+      ]
+    },
+    {
+      "task": 4,
+      "domain": "stats",
+      "pattern": "alternative",
+      "expected": "Correct",
+      "lines": [
+        "n(A')=39",
+        "P(A)=1-39/52"
+      ],
+      "full": "Correct",
+      "last": "Correct",
+      "checks": [
+        true,
+        true
+      ],
+      "score": 100.0,
+      "full_ms": [
+        0.2732,
+        0.2684,
+        0.2655
+      ],
+      "last_ms": [
+        0.174,
+        0.1515,
+        0.1697
+      ]
+    },
+    {
+      "task": 4,
+      "domain": "stats",
+      "pattern": "wrong_setup",
+      "expected": "Incorrect",
+      "lines": [
+        "n(A)=14",
+        "n(S)=52",
+        "P(A)=13/52"
+      ],
+      "full": "Incorrect",
+      "last": "Correct",
+      "checks": [
+        false,
+        true,
+        true
+      ],
+      "score": 66.66666666666667,
+      "full_ms": [
+        0.3446,
+        0.3387,
+        0.4103
+      ],
+      "last_ms": [
+        0.1331,
+        0.1388,
+        0.1758
+      ]
+    },
+    {
+      "task": 4,
+      "domain": "stats",
+      "pattern": "wrong_end",
+      "expected": "Incorrect",
+      "lines": [
+        "n(A)=13",
+        "n(S)=52",
+        "P(A)=14/52"
+      ],
+      "full": "Incorrect",
+      "last": "Incorrect",
+      "checks": [
+        true,
+        true,
+        false
+      ],
+      "score": 66.66666666666667,
+      "full_ms": [
+        0.342,
+        0.3381,
+        0.342
+      ],
+      "last_ms": [
+        0.1516,
+        0.1363,
+        0.1479
+      ]
+    },
+    {
+      "task": 4,
+      "domain": "stats",
+      "pattern": "unfinished",
+      "expected": "Incomplete",
+      "lines": [
+        "n(A)=13",
+        "n(S)=52"
+      ],
+      "full": "Incomplete",
+      "last": "Incomplete",
+      "checks": [
+        true,
+        true
+      ],
+      "score": 66.66666666666667,
+      "full_ms": [
+        0.2144,
+        0.2223,
+        0.2223
+      ],
+      "last_ms": [
+        0.1033,
+        0.1105,
+        0.1129
+      ]
+    },
+    {
+      "task": 4,
+      "domain": "stats",
+      "pattern": "true_prose",
+      "expected": "Correct",
+      "lines": [
+        "The denominator is positive.",
+        "n(A)=13",
+        "n(S)=52",
+        "P(A)=13/52"
+      ],
+      "full": "Needs Review",
+      "last": "Correct",
+      "checks": [
+        null,
+        true,
+        true,
+        true
+      ],
+      "score": null,
+      "full_ms": [
+        0.4475,
+        0.4319,
+        0.4507
+      ],
+      "last_ms": [
+        0.1346,
+        0.1349,
+        0.1424
+      ]
+    },
+    {
+      "task": 4,
+      "domain": "stats",
+      "pattern": "mixed",
+      "expected": "Incorrect",
+      "lines": [
+        "The denominator is positive.",
+        "n(A)=14",
+        "n(S)=52",
+        "P(A)=13/52"
+      ],
+      "full": "Needs Review",
+      "last": "Correct",
+      "checks": [
+        null,
+        false,
+        true,
+        true
+      ],
+      "score": null,
+      "full_ms": [
+        0.4328,
+        0.4302,
+        0.4656
+      ],
+      "last_ms": [
+        0.144,
+        0.1368,
+        0.138
+      ]
+    },
+    {
+      "task": 4,
+      "domain": "stats",
+      "pattern": "domain",
+      "expected": "Incorrect",
+      "lines": [
+        "n(A)=13+0/0",
+        "P(A)=13/52"
+      ],
+      "full": "Incorrect",
+      "last": "Correct",
+      "checks": [
+        false,
+        true
+      ],
+      "score": 50.0,
+      "full_ms": [
+        0.2822,
+        0.2765,
+        0.2954
+      ],
+      "last_ms": [
+        0.1443,
+        0.1301,
+        0.1377
+      ]
+    },
+    {
+      "task": 5,
+      "domain": "stats",
+      "pattern": "direct",
+      "expected": "Correct",
+      "lines": [
+        "n(A)=12",
+        "n(S)=52",
+        "P(A)=12/52"
+      ],
+      "full": "Correct",
+      "last": "Correct",
+      "checks": [
+        true,
+        true,
+        true
+      ],
+      "score": 100.0,
+      "full_ms": [
+        0.3753,
+        0.366,
+        0.3641
+      ],
+      "last_ms": [
+        0.2253,
+        0.1503,
+        0.1433
+      ]
+    },
+    {
+      "task": 5,
+      "domain": "stats",
+      "pattern": "alternative",
+      "expected": "Correct",
+      "lines": [
+        "n(A')=40",
+        "P(A)=1-40/52"
+      ],
+      "full": "Correct",
+      "last": "Correct",
+      "checks": [
+        true,
+        true
+      ],
+      "score": 100.0,
+      "full_ms": [
+        0.267,
+        0.2629,
+        0.2873
+      ],
+      "last_ms": [
+        0.1748,
+        0.151,
+        0.1542
+      ]
+    },
+    {
+      "task": 5,
+      "domain": "stats",
+      "pattern": "wrong_setup",
+      "expected": "Incorrect",
+      "lines": [
+        "n(A)=13",
+        "n(S)=52",
+        "P(A)=12/52"
+      ],
+      "full": "Incorrect",
+      "last": "Correct",
+      "checks": [
+        false,
+        true,
+        true
+      ],
+      "score": 66.66666666666667,
+      "full_ms": [
+        0.3801,
+        0.3324,
+        0.3584
+      ],
+      "last_ms": [
+        0.1405,
+        0.1353,
+        0.132
+      ]
+    },
+    {
+      "task": 5,
+      "domain": "stats",
+      "pattern": "wrong_end",
+      "expected": "Incorrect",
+      "lines": [
+        "n(A)=12",
+        "n(S)=52",
+        "P(A)=13/52"
+      ],
+      "full": "Incorrect",
+      "last": "Incorrect",
+      "checks": [
+        true,
+        true,
+        false
+      ],
+      "score": 66.66666666666667,
+      "full_ms": [
+        0.339,
+        0.3401,
+        0.329
+      ],
+      "last_ms": [
+        0.1432,
+        0.1336,
+        0.1318
+      ]
+    },
+    {
+      "task": 5,
+      "domain": "stats",
+      "pattern": "unfinished",
+      "expected": "Incomplete",
+      "lines": [
+        "n(A)=12",
+        "n(S)=52"
+      ],
+      "full": "Incomplete",
+      "last": "Incomplete",
+      "checks": [
+        true,
+        true
+      ],
+      "score": 66.66666666666667,
+      "full_ms": [
+        0.2349,
+        0.2255,
+        0.2072
+      ],
+      "last_ms": [
+        0.1148,
+        0.1096,
+        0.1075
+      ]
+    },
+    {
+      "task": 5,
+      "domain": "stats",
+      "pattern": "true_prose",
+      "expected": "Correct",
+      "lines": [
+        "The denominator is positive.",
+        "n(A)=12",
+        "n(S)=52",
+        "P(A)=12/52"
+      ],
+      "full": "Needs Review",
+      "last": "Correct",
+      "checks": [
+        null,
+        true,
+        true,
+        true
+      ],
+      "score": null,
+      "full_ms": [
+        0.4385,
+        0.4335,
+        0.4346
+      ],
+      "last_ms": [
+        0.1381,
+        0.1334,
+        0.1499
+      ]
+    },
+    {
+      "task": 5,
+      "domain": "stats",
+      "pattern": "mixed",
+      "expected": "Incorrect",
+      "lines": [
+        "The denominator is positive.",
+        "n(A)=13",
+        "n(S)=52",
+        "P(A)=12/52"
+      ],
+      "full": "Needs Review",
+      "last": "Correct",
+      "checks": [
+        null,
+        false,
+        true,
+        true
+      ],
+      "score": null,
+      "full_ms": [
+        0.4499,
+        0.4467,
+        0.4341
+      ],
+      "last_ms": [
+        0.1405,
+        0.1397,
+        0.1346
+      ]
+    },
+    {
+      "task": 5,
+      "domain": "stats",
+      "pattern": "domain",
+      "expected": "Incorrect",
+      "lines": [
+        "n(A)=12+0/0",
+        "P(A)=12/52"
+      ],
+      "full": "Incorrect",
+      "last": "Correct",
+      "checks": [
+        false,
+        true
+      ],
+      "score": 50.0,
+      "full_ms": [
+        0.2755,
+        0.2805,
+        0.2725
+      ],
+      "last_ms": [
+        0.1341,
+        0.1318,
+        0.133
+      ]
+    },
+    {
+      "task": 6,
+      "domain": "stats",
+      "pattern": "direct",
+      "expected": "Correct",
+      "lines": [
+        "n(A)=26",
+        "n(S)=52",
+        "P(A)=26/52"
+      ],
+      "full": "Correct",
+      "last": "Correct",
+      "checks": [
+        true,
+        true,
+        true
+      ],
+      "score": 100.0,
+      "full_ms": [
+        0.3824,
+        0.3572,
+        0.3918
+      ],
+      "last_ms": [
+        0.1489,
+        0.1754,
+        0.1331
+      ]
+    },
+    {
+      "task": 6,
+      "domain": "stats",
+      "pattern": "alternative",
+      "expected": "Correct",
+      "lines": [
+        "n(A')=26",
+        "P(A)=1-26/52"
+      ],
+      "full": "Correct",
+      "last": "Correct",
+      "checks": [
+        true,
+        true
+      ],
+      "score": 100.0,
+      "full_ms": [
+        0.2523,
+        0.2735,
+        0.288
+      ],
+      "last_ms": [
+        0.1616,
+        0.1587,
+        0.162
+      ]
+    },
+    {
+      "task": 6,
+      "domain": "stats",
+      "pattern": "wrong_setup",
+      "expected": "Incorrect",
+      "lines": [
+        "n(A)=27",
+        "n(S)=52",
+        "P(A)=26/52"
+      ],
+      "full": "Incorrect",
+      "last": "Correct",
+      "checks": [
+        false,
+        true,
+        true
+      ],
+      "score": 66.66666666666667,
+      "full_ms": [
+        0.8402,
+        0.332,
+        0.3457
+      ],
+      "last_ms": [
+        0.1513,
+        0.1411,
+        0.1326
+      ]
+    },
+    {
+      "task": 6,
+      "domain": "stats",
+      "pattern": "wrong_end",
+      "expected": "Incorrect",
+      "lines": [
+        "n(A)=26",
+        "n(S)=52",
+        "P(A)=27/52"
+      ],
+      "full": "Incorrect",
+      "last": "Incorrect",
+      "checks": [
+        true,
+        true,
+        false
+      ],
+      "score": 66.66666666666667,
+      "full_ms": [
+        0.357,
+        0.3363,
+        0.3559
+      ],
+      "last_ms": [
+        0.1425,
+        0.1523,
+        0.1489
+      ]
+    },
+    {
+      "task": 6,
+      "domain": "stats",
+      "pattern": "unfinished",
+      "expected": "Incomplete",
+      "lines": [
+        "n(A)=26",
+        "n(S)=52"
+      ],
+      "full": "Incomplete",
+      "last": "Incomplete",
+      "checks": [
+        true,
+        true
+      ],
+      "score": 66.66666666666667,
+      "full_ms": [
+        0.2504,
+        0.2021,
+        0.2267
+      ],
+      "last_ms": [
+        0.1142,
+        0.1145,
+        0.1111
+      ]
+    },
+    {
+      "task": 6,
+      "domain": "stats",
+      "pattern": "true_prose",
+      "expected": "Correct",
+      "lines": [
+        "The denominator is positive.",
+        "n(A)=26",
+        "n(S)=52",
+        "P(A)=26/52"
+      ],
+      "full": "Needs Review",
+      "last": "Correct",
+      "checks": [
+        null,
+        true,
+        true,
+        true
+      ],
+      "score": null,
+      "full_ms": [
+        0.4397,
+        0.4391,
+        0.5152
+      ],
+      "last_ms": [
+        0.1454,
+        0.1482,
+        0.1559
+      ]
+    },
+    {
+      "task": 6,
+      "domain": "stats",
+      "pattern": "mixed",
+      "expected": "Incorrect",
+      "lines": [
+        "The denominator is positive.",
+        "n(A)=27",
+        "n(S)=52",
+        "P(A)=26/52"
+      ],
+      "full": "Needs Review",
+      "last": "Correct",
+      "checks": [
+        null,
+        false,
+        true,
+        true
+      ],
+      "score": null,
+      "full_ms": [
+        0.45,
+        0.6152,
+        0.4812
+      ],
+      "last_ms": [
+        0.1382,
+        0.1366,
+        0.136
+      ]
+    },
+    {
+      "task": 6,
+      "domain": "stats",
+      "pattern": "domain",
+      "expected": "Incorrect",
+      "lines": [
+        "n(A)=26+0/0",
+        "P(A)=26/52"
+      ],
+      "full": "Incorrect",
+      "last": "Correct",
+      "checks": [
+        false,
+        true
+      ],
+      "score": 50.0,
+      "full_ms": [
+        0.3089,
+        0.3138,
+        0.2734
+      ],
+      "last_ms": [
+        0.1367,
+        0.1332,
+        0.1412
+      ]
+    },
+    {
+      "task": 7,
+      "domain": "algebra",
+      "pattern": "direct",
+      "expected": "Correct",
+      "lines": [
+        "2*x=2",
+        "x=1"
+      ],
+      "full": "Correct",
+      "last": "Correct",
+      "checks": [
+        true,
+        true
+      ],
+      "score": 100.0,
+      "full_ms": [
+        7.7571,
+        7.2826,
+        10.2839
+      ],
+      "last_ms": [
+        3.4781,
+        3.7341,
+        5.1735
+      ]
+    },
+    {
+      "task": 7,
+      "domain": "algebra",
+      "pattern": "alternative",
+      "expected": "Correct",
+      "lines": [
+        "2*x+2=4",
+        "x=2/2"
+      ],
+      "full": "Correct",
+      "last": "Correct",
+      "checks": [
+        true,
+        true
+      ],
+      "score": 100.0,
+      "full_ms": [
+        6.9736,
+        7.197,
+        7.6024
+      ],
+      "last_ms": [
+        4.3264,
+        3.4732,
+        4.9106
+      ]
+    },
+    {
+      "task": 7,
+      "domain": "algebra",
+      "pattern": "wrong_setup",
+      "expected": "Incorrect",
+      "lines": [
+        "2*x=3",
+        "x=1"
+      ],
+      "full": "Incorrect",
+      "last": "Correct",
+      "checks": [
+        false,
+        true
+      ],
+      "score": 50.0,
+      "full_ms": [
+        7.5919,
+        7.0554,
+        10.5664
+      ],
+      "last_ms": [
+        3.4435,
+        3.3407,
+        5.4978
+      ]
+    },
+    {
+      "task": 7,
+      "domain": "algebra",
+      "pattern": "wrong_end",
+      "expected": "Incorrect",
+      "lines": [
+        "2*x=2",
+        "x=2"
+      ],
+      "full": "Incorrect",
+      "last": "Incorrect",
+      "checks": [
+        true,
+        false
+      ],
+      "score": 50.0,
+      "full_ms": [
+        7.4515,
+        7.2318,
+        8.71
+      ],
+      "last_ms": [
+        3.4375,
+        3.3565,
+        5.1672
+      ]
+    },
+    {
+      "task": 7,
+      "domain": "algebra",
+      "pattern": "unfinished",
+      "expected": "Incomplete",
+      "lines": [
+        "2*x=2"
+      ],
+      "full": "Incomplete",
+      "last": "Incomplete",
+      "checks": [
+        true
+      ],
+      "score": 50.0,
+      "full_ms": [
+        3.8113,
+        3.5884,
+        4.0214
+      ],
+      "last_ms": [
+        3.8501,
+        3.6337,
+        4.5058
+      ]
+    },
+    {
+      "task": 7,
+      "domain": "algebra",
+      "pattern": "true_prose",
+      "expected": "Correct",
+      "lines": [
+        "The slope is positive.",
+        "2*x=2",
+        "x=1"
+      ],
+      "full": "Needs Review",
+      "last": "Correct",
+      "checks": [
+        null,
+        true,
+        true
+      ],
+      "score": null,
+      "full_ms": [
+        8.2776,
+        7.8563,
+        9.6017
+      ],
+      "last_ms": [
+        3.428,
+        3.6772,
+        3.9082
+      ]
+    },
+    {
+      "task": 7,
+      "domain": "algebra",
+      "pattern": "mixed",
+      "expected": "Incorrect",
+      "lines": [
+        "The slope is positive.",
+        "2*x=3",
+        "x=1"
+      ],
+      "full": "Needs Review",
+      "last": "Correct",
+      "checks": [
+        null,
+        false,
+        true
+      ],
+      "score": null,
+      "full_ms": [
+        7.3196,
+        7.9489,
+        8.2441
+      ],
+      "last_ms": [
+        3.4559,
+        3.5635,
+        3.5872
+      ]
+    },
+    {
+      "task": 7,
+      "domain": "algebra",
+      "pattern": "domain",
+      "expected": "Incorrect",
+      "lines": [
+        "x+0/(x-1)=1",
+        "x=1"
+      ],
+      "full": "Needs Review",
+      "last": "Correct",
+      "checks": [
+        null,
+        true
+      ],
+      "score": null,
+      "full_ms": [
+        3.5939,
+        3.6798,
+        3.5195
+      ],
+      "last_ms": [
+        4.0006,
+        3.6488,
+        3.6666
+      ]
+    },
+    {
+      "task": 8,
+      "domain": "algebra",
+      "pattern": "direct",
+      "expected": "Correct",
+      "lines": [
+        "3*x=6",
+        "x=2"
+      ],
+      "full": "Correct",
+      "last": "Correct",
+      "checks": [
+        true,
+        true
+      ],
+      "score": 100.0,
+      "full_ms": [
+        7.3141,
+        7.3409,
+        7.3523
+      ],
+      "last_ms": [
+        3.8534,
+        4.297,
+        3.6965
+      ]
+    },
+    {
+      "task": 8,
+      "domain": "algebra",
+      "pattern": "alternative",
+      "expected": "Correct",
+      "lines": [
+        "2*x+2=6",
+        "x=4/2"
+      ],
+      "full": "Correct",
+      "last": "Correct",
+      "checks": [
+        true,
+        true
+      ],
+      "score": 100.0,
+      "full_ms": [
+        7.2391,
+        7.4679,
+        7.2524
+      ],
+      "last_ms": [
+        3.4543,
+        3.4597,
+        3.4335
+      ]
+    },
+    {
+      "task": 8,
+      "domain": "algebra",
+      "pattern": "wrong_setup",
+      "expected": "Incorrect",
+      "lines": [
+        "3*x=7",
+        "x=2"
+      ],
+      "full": "Incorrect",
+      "last": "Correct",
+      "checks": [
+        false,
+        true
+      ],
+      "score": 50.0,
+      "full_ms": [
+        7.4344,
+        7.2617,
+        7.4264
+      ],
+      "last_ms": [
+        3.4585,
+        3.3494,
+        3.4132
+      ]
+    },
+    {
+      "task": 8,
+      "domain": "algebra",
+      "pattern": "wrong_end",
+      "expected": "Incorrect",
+      "lines": [
+        "3*x=6",
+        "x=3"
+      ],
+      "full": "Incorrect",
+      "last": "Incorrect",
+      "checks": [
+        true,
+        false
+      ],
+      "score": 50.0,
+      "full_ms": [
+        7.1981,
+        7.1834,
+        7.0844
+      ],
+      "last_ms": [
+        3.95,
+        3.6163,
+        3.3772
+      ]
+    },
+    {
+      "task": 8,
+      "domain": "algebra",
+      "pattern": "unfinished",
+      "expected": "Incomplete",
+      "lines": [
+        "3*x=6"
+      ],
+      "full": "Incomplete",
+      "last": "Incomplete",
+      "checks": [
+        true
+      ],
+      "score": 50.0,
+      "full_ms": [
+        3.6735,
+        3.9341,
+        3.4995
+      ],
+      "last_ms": [
+        3.9656,
+        3.6613,
+        3.5391
+      ]
+    },
+    {
+      "task": 8,
+      "domain": "algebra",
+      "pattern": "true_prose",
+      "expected": "Correct",
+      "lines": [
+        "The slope is positive.",
+        "3*x=6",
+        "x=2"
+      ],
+      "full": "Needs Review",
+      "last": "Correct",
+      "checks": [
+        null,
+        true,
+        true
+      ],
+      "score": null,
+      "full_ms": [
+        7.9683,
+        7.3782,
+        7.4803
+      ],
+      "last_ms": [
+        3.558,
+        3.3357,
+        3.5411
+      ]
+    },
+    {
+      "task": 8,
+      "domain": "algebra",
+      "pattern": "mixed",
+      "expected": "Incorrect",
+      "lines": [
+        "The slope is positive.",
+        "3*x=7",
+        "x=2"
+      ],
+      "full": "Needs Review",
+      "last": "Correct",
+      "checks": [
+        null,
+        false,
+        true
+      ],
+      "score": null,
+      "full_ms": [
+        7.2709,
+        7.5381,
+        7.5542
+      ],
+      "last_ms": [
+        4.2442,
+        3.6235,
+        3.2963
+      ]
+    },
+    {
+      "task": 8,
+      "domain": "algebra",
+      "pattern": "domain",
+      "expected": "Incorrect",
+      "lines": [
+        "x+0/(x-2)=2",
+        "x=2"
+      ],
+      "full": "Needs Review",
+      "last": "Correct",
+      "checks": [
+        null,
+        true
+      ],
+      "score": null,
+      "full_ms": [
+        3.4709,
+        3.7005,
+        3.5509
+      ],
+      "last_ms": [
+        3.6433,
+        3.6831,
+        3.9017
+      ]
+    },
+    {
+      "task": 9,
+      "domain": "algebra",
+      "pattern": "direct",
+      "expected": "Correct",
+      "lines": [
+        "4*x=12",
+        "x=3"
+      ],
+      "full": "Correct",
+      "last": "Correct",
+      "checks": [
+        true,
+        true
+      ],
+      "score": 100.0,
+      "full_ms": [
+        8.096,
+        7.1045,
+        7.1418
+      ],
+      "last_ms": [
+        3.618,
+        4.3987,
+        3.496
+      ]
+    },
+    {
+      "task": 9,
+      "domain": "algebra",
+      "pattern": "alternative",
+      "expected": "Correct",
+      "lines": [
+        "2*x+2=8",
+        "x=6/2"
+      ],
+      "full": "Correct",
+      "last": "Correct",
+      "checks": [
+        true,
+        true
+      ],
+      "score": 100.0,
+      "full_ms": [
+        7.6321,
+        7.5771,
+        7.1939
+      ],
+      "last_ms": [
+        3.5728,
+        3.6247,
+        3.3678
+      ]
+    },
+    {
+      "task": 9,
+      "domain": "algebra",
+      "pattern": "wrong_setup",
+      "expected": "Incorrect",
+      "lines": [
+        "4*x=13",
+        "x=3"
+      ],
+      "full": "Incorrect",
+      "last": "Correct",
+      "checks": [
+        false,
+        true
+      ],
+      "score": 50.0,
+      "full_ms": [
+        7.3651,
+        7.4628,
+        7.7503
+      ],
+      "last_ms": [
+        3.463,
+        3.7578,
+        3.4579
+      ]
+    },
+    {
+      "task": 9,
+      "domain": "algebra",
+      "pattern": "wrong_end",
+      "expected": "Incorrect",
+      "lines": [
+        "4*x=12",
+        "x=4"
+      ],
+      "full": "Incorrect",
+      "last": "Incorrect",
+      "checks": [
+        true,
+        false
+      ],
+      "score": 50.0,
+      "full_ms": [
+        7.992,
+        7.1747,
+        7.1451
+      ],
+      "last_ms": [
+        3.3595,
+        3.3118,
+        3.6709
+      ]
+    },
+    {
+      "task": 9,
+      "domain": "algebra",
+      "pattern": "unfinished",
+      "expected": "Incomplete",
+      "lines": [
+        "4*x=12"
+      ],
+      "full": "Incomplete",
+      "last": "Incomplete",
+      "checks": [
+        true
+      ],
+      "score": 50.0,
+      "full_ms": [
+        4.0133,
+        3.9215,
+        3.6625
+      ],
+      "last_ms": [
+        3.6229,
+        4.4283,
+        3.9744
+      ]
+    },
+    {
+      "task": 9,
+      "domain": "algebra",
+      "pattern": "true_prose",
+      "expected": "Correct",
+      "lines": [
+        "The slope is positive.",
+        "4*x=12",
+        "x=3"
+      ],
+      "full": "Needs Review",
+      "last": "Correct",
+      "checks": [
+        null,
+        true,
+        true
+      ],
+      "score": null,
+      "full_ms": [
+        7.4232,
+        7.6398,
+        7.243
+      ],
+      "last_ms": [
+        3.3989,
+        3.5919,
+        3.3559
+      ]
+    },
+    {
+      "task": 9,
+      "domain": "algebra",
+      "pattern": "mixed",
+      "expected": "Incorrect",
+      "lines": [
+        "The slope is positive.",
+        "4*x=13",
+        "x=3"
+      ],
+      "full": "Needs Review",
+      "last": "Correct",
+      "checks": [
+        null,
+        false,
+        true
+      ],
+      "score": null,
+      "full_ms": [
+        7.5942,
+        7.1613,
+        7.2453
+      ],
+      "last_ms": [
+        3.6506,
+        3.4259,
+        3.278
+      ]
+    },
+    {
+      "task": 9,
+      "domain": "algebra",
+      "pattern": "domain",
+      "expected": "Incorrect",
+      "lines": [
+        "x+0/(x-3)=3",
+        "x=3"
+      ],
+      "full": "Needs Review",
+      "last": "Correct",
+      "checks": [
+        null,
+        true
+      ],
+      "score": null,
+      "full_ms": [
+        3.4305,
+        3.5414,
+        3.3499
+      ],
+      "last_ms": [
+        3.4037,
+        4.3026,
+        3.3199
+      ]
+    },
+    {
+      "task": 10,
+      "domain": "algebra",
+      "pattern": "direct",
+      "expected": "Correct",
+      "lines": [
+        "5*x=20",
+        "x=4"
+      ],
+      "full": "Correct",
+      "last": "Correct",
+      "checks": [
+        true,
+        true
+      ],
+      "score": 100.0,
+      "full_ms": [
+        7.6766,
+        7.705,
+        7.0488
+      ],
+      "last_ms": [
+        3.4812,
+        3.4483,
+        4.4285
+      ]
+    },
+    {
+      "task": 10,
+      "domain": "algebra",
+      "pattern": "alternative",
+      "expected": "Correct",
+      "lines": [
+        "2*x+2=10",
+        "x=8/2"
+      ],
+      "full": "Correct",
+      "last": "Correct",
+      "checks": [
+        true,
+        true
+      ],
+      "score": 100.0,
+      "full_ms": [
+        7.5146,
+        7.5191,
+        7.4879
+      ],
+      "last_ms": [
+        3.4328,
+        3.4358,
+        3.7271
+      ]
+    },
+    {
+      "task": 10,
+      "domain": "algebra",
+      "pattern": "wrong_setup",
+      "expected": "Incorrect",
+      "lines": [
+        "5*x=21",
+        "x=4"
+      ],
+      "full": "Incorrect",
+      "last": "Correct",
+      "checks": [
+        false,
+        true
+      ],
+      "score": 50.0,
+      "full_ms": [
+        7.2933,
+        7.7588,
+        9.345
+      ],
+      "last_ms": [
+        3.7441,
+        3.4457,
+        3.7813
+      ]
+    },
+    {
+      "task": 10,
+      "domain": "algebra",
+      "pattern": "wrong_end",
+      "expected": "Incorrect",
+      "lines": [
+        "5*x=20",
+        "x=5"
+      ],
+      "full": "Incorrect",
+      "last": "Incorrect",
+      "checks": [
+        true,
+        false
+      ],
+      "score": 50.0,
+      "full_ms": [
+        7.3242,
+        7.2458,
+        8.4296
+      ],
+      "last_ms": [
+        3.8108,
+        3.9509,
+        3.4654
+      ]
+    },
+    {
+      "task": 10,
+      "domain": "algebra",
+      "pattern": "unfinished",
+      "expected": "Incomplete",
+      "lines": [
+        "5*x=20"
+      ],
+      "full": "Incomplete",
+      "last": "Incomplete",
+      "checks": [
+        true
+      ],
+      "score": 50.0,
+      "full_ms": [
+        3.6258,
+        5.2933,
+        3.9927
+      ],
+      "last_ms": [
+        4.0291,
+        3.6597,
+        3.8972
+      ]
+    },
+    {
+      "task": 10,
+      "domain": "algebra",
+      "pattern": "true_prose",
+      "expected": "Correct",
+      "lines": [
+        "The slope is positive.",
+        "5*x=20",
+        "x=4"
+      ],
+      "full": "Needs Review",
+      "last": "Correct",
+      "checks": [
+        null,
+        true,
+        true
+      ],
+      "score": null,
+      "full_ms": [
+        7.3848,
+        13.4494,
+        7.2414
+      ],
+      "last_ms": [
+        3.3524,
+        6.7919,
+        3.8421
+      ]
+    },
+    {
+      "task": 10,
+      "domain": "algebra",
+      "pattern": "mixed",
+      "expected": "Incorrect",
+      "lines": [
+        "The slope is positive.",
+        "5*x=21",
+        "x=4"
+      ],
+      "full": "Needs Review",
+      "last": "Correct",
+      "checks": [
+        null,
+        false,
+        true
+      ],
+      "score": null,
+      "full_ms": [
+        7.7505,
+        7.6543,
+        7.7225
+      ],
+      "last_ms": [
+        3.5489,
+        3.7563,
+        3.6502
+      ]
+    },
+    {
+      "task": 10,
+      "domain": "algebra",
+      "pattern": "domain",
+      "expected": "Incorrect",
+      "lines": [
+        "x+0/(x-4)=4",
+        "x=4"
+      ],
+      "full": "Needs Review",
+      "last": "Correct",
+      "checks": [
+        null,
+        true
+      ],
+      "score": null,
+      "full_ms": [
+        3.747,
+        3.4652,
+        3.4814
+      ],
+      "last_ms": [
+        3.5851,
+        3.4677,
+        3.5363
+      ]
+    },
+    {
+      "task": 11,
+      "domain": "algebra",
+      "pattern": "direct",
+      "expected": "Correct",
+      "lines": [
+        "6*x=30",
+        "x=5"
+      ],
+      "full": "Correct",
+      "last": "Correct",
+      "checks": [
+        true,
+        true
+      ],
+      "score": 100.0,
+      "full_ms": [
+        8.552,
+        7.0484,
+        7.3933
+      ],
+      "last_ms": [
+        3.3194,
+        3.6172,
+        4.0132
+      ]
+    },
+    {
+      "task": 11,
+      "domain": "algebra",
+      "pattern": "alternative",
+      "expected": "Correct",
+      "lines": [
+        "2*x+2=12",
+        "x=10/2"
+      ],
+      "full": "Correct",
+      "last": "Correct",
+      "checks": [
+        true,
+        true
+      ],
+      "score": 100.0,
+      "full_ms": [
+        8.0553,
+        7.401,
+        7.4996
+      ],
+      "last_ms": [
+        3.3959,
+        3.3961,
+        5.3557
+      ]
+    },
+    {
+      "task": 11,
+      "domain": "algebra",
+      "pattern": "wrong_setup",
+      "expected": "Incorrect",
+      "lines": [
+        "6*x=31",
+        "x=5"
+      ],
+      "full": "Incorrect",
+      "last": "Correct",
+      "checks": [
+        false,
+        true
+      ],
+      "score": 50.0,
+      "full_ms": [
+        7.6847,
+        7.2934,
+        7.3784
+      ],
+      "last_ms": [
+        4.1037,
+        3.408,
+        3.7531
+      ]
+    },
+    {
+      "task": 11,
+      "domain": "algebra",
+      "pattern": "wrong_end",
+      "expected": "Incorrect",
+      "lines": [
+        "6*x=30",
+        "x=6"
+      ],
+      "full": "Incorrect",
+      "last": "Incorrect",
+      "checks": [
+        true,
+        false
+      ],
+      "score": 50.0,
+      "full_ms": [
+        6.9673,
+        6.9929,
+        7.3923
+      ],
+      "last_ms": [
+        3.5787,
+        3.4251,
+        4.3834
+      ]
+    },
+    {
+      "task": 11,
+      "domain": "algebra",
+      "pattern": "unfinished",
+      "expected": "Incomplete",
+      "lines": [
+        "6*x=30"
+      ],
+      "full": "Incomplete",
+      "last": "Incomplete",
+      "checks": [
+        true
+      ],
+      "score": 50.0,
+      "full_ms": [
+        3.5507,
+        3.9156,
+        3.7554
+      ],
+      "last_ms": [
+        3.7707,
+        3.5779,
+        5.7946
+      ]
+    },
+    {
+      "task": 11,
+      "domain": "algebra",
+      "pattern": "true_prose",
+      "expected": "Correct",
+      "lines": [
+        "The slope is positive.",
+        "6*x=30",
+        "x=5"
+      ],
+      "full": "Needs Review",
+      "last": "Correct",
+      "checks": [
+        null,
+        true,
+        true
+      ],
+      "score": null,
+      "full_ms": [
+        7.2736,
+        7.208,
+        7.7157
+      ],
+      "last_ms": [
+        3.662,
+        3.35,
+        3.7814
+      ]
+    },
+    {
+      "task": 11,
+      "domain": "algebra",
+      "pattern": "mixed",
+      "expected": "Incorrect",
+      "lines": [
+        "The slope is positive.",
+        "6*x=31",
+        "x=5"
+      ],
+      "full": "Needs Review",
+      "last": "Correct",
+      "checks": [
+        null,
+        false,
+        true
+      ],
+      "score": null,
+      "full_ms": [
+        7.5351,
+        7.3685,
+        7.7722
+      ],
+      "last_ms": [
+        3.2837,
+        3.9829,
+        3.5051
+      ]
+    },
+    {
+      "task": 11,
+      "domain": "algebra",
+      "pattern": "domain",
+      "expected": "Incorrect",
+      "lines": [
+        "x+0/(x-5)=5",
+        "x=5"
+      ],
+      "full": "Needs Review",
+      "last": "Correct",
+      "checks": [
+        null,
+        true
+      ],
+      "score": null,
+      "full_ms": [
+        3.7765,
+        3.2975,
+        3.5902
+      ],
+      "last_ms": [
+        3.3551,
+        3.3841,
+        4.0595
+      ]
+    },
+    {
+      "task": 12,
+      "domain": "algebra",
+      "pattern": "direct",
+      "expected": "Correct",
+      "lines": [
+        "7*x=42",
+        "x=6"
+      ],
+      "full": "Correct",
+      "last": "Correct",
+      "checks": [
+        true,
+        true
+      ],
+      "score": 100.0,
+      "full_ms": [
+        7.4621,
+        6.9629,
+        7.2839
+      ],
+      "last_ms": [
+        3.6152,
+        3.4492,
+        3.3818
+      ]
+    },
+    {
+      "task": 12,
+      "domain": "algebra",
+      "pattern": "alternative",
+      "expected": "Correct",
+      "lines": [
+        "2*x+2=14",
+        "x=12/2"
+      ],
+      "full": "Correct",
+      "last": "Correct",
+      "checks": [
+        true,
+        true
+      ],
+      "score": 100.0,
+      "full_ms": [
+        7.1469,
+        7.36,
+        7.0983
+      ],
+      "last_ms": [
+        5.158,
+        3.4235,
+        3.7701
+      ]
+    },
+    {
+      "task": 12,
+      "domain": "algebra",
+      "pattern": "wrong_setup",
+      "expected": "Incorrect",
+      "lines": [
+        "7*x=43",
+        "x=6"
+      ],
+      "full": "Incorrect",
+      "last": "Correct",
+      "checks": [
+        false,
+        true
+      ],
+      "score": 50.0,
+      "full_ms": [
+        7.5052,
+        7.3155,
+        7.1952
+      ],
+      "last_ms": [
+        3.4578,
+        3.4297,
+        3.384
+      ]
+    },
+    {
+      "task": 12,
+      "domain": "algebra",
+      "pattern": "wrong_end",
+      "expected": "Incorrect",
+      "lines": [
+        "7*x=42",
+        "x=7"
+      ],
+      "full": "Incorrect",
+      "last": "Incorrect",
+      "checks": [
+        true,
+        false
+      ],
+      "score": 50.0,
+      "full_ms": [
+        7.7601,
+        7.2808,
+        6.9526
+      ],
+      "last_ms": [
+        3.5361,
+        3.5337,
+        3.4711
+      ]
+    },
+    {
+      "task": 12,
+      "domain": "algebra",
+      "pattern": "unfinished",
+      "expected": "Incomplete",
+      "lines": [
+        "7*x=42"
+      ],
+      "full": "Incomplete",
+      "last": "Incomplete",
+      "checks": [
+        true
+      ],
+      "score": 50.0,
+      "full_ms": [
+        3.7606,
+        4.0843,
+        3.544
+      ],
+      "last_ms": [
+        3.8108,
+        3.6834,
+        3.5959
+      ]
+    },
+    {
+      "task": 12,
+      "domain": "algebra",
+      "pattern": "true_prose",
+      "expected": "Correct",
+      "lines": [
+        "The slope is positive.",
+        "7*x=42",
+        "x=6"
+      ],
+      "full": "Needs Review",
+      "last": "Correct",
+      "checks": [
+        null,
+        true,
+        true
+      ],
+      "score": null,
+      "full_ms": [
+        7.5904,
+        9.9944,
+        7.8721
+      ],
+      "last_ms": [
+        3.7472,
+        3.8069,
+        3.4228
+      ]
+    },
+    {
+      "task": 12,
+      "domain": "algebra",
+      "pattern": "mixed",
+      "expected": "Incorrect",
+      "lines": [
+        "The slope is positive.",
+        "7*x=43",
+        "x=6"
+      ],
+      "full": "Needs Review",
+      "last": "Correct",
+      "checks": [
+        null,
+        false,
+        true
+      ],
+      "score": null,
+      "full_ms": [
+        7.516,
+        8.0721,
+        7.0043
+      ],
+      "last_ms": [
+        3.6034,
+        3.5396,
+        3.3932
+      ]
+    },
+    {
+      "task": 12,
+      "domain": "algebra",
+      "pattern": "domain",
+      "expected": "Incorrect",
+      "lines": [
+        "x+0/(x-6)=6",
+        "x=6"
+      ],
+      "full": "Needs Review",
+      "last": "Correct",
+      "checks": [
+        null,
+        true
+      ],
+      "score": null,
+      "full_ms": [
+        3.5583,
+        3.4729,
+        3.4805
+      ],
+      "last_ms": [
+        3.7397,
+        3.4569,
+        3.5552
+      ]
+    },
+    {
+      "task": 13,
+      "domain": "integral",
+      "pattern": "direct",
+      "expected": "Correct",
+      "lines": [
+        "F(x)=1*x^2",
+        "4"
+      ],
+      "full": "Correct",
+      "last": "Correct",
+      "checks": [
+        true,
+        true
+      ],
+      "score": 100.0,
+      "full_ms": [
+        1.3063,
+        1.2539,
+        1.3116
+      ],
+      "last_ms": [
+        0.2837,
+        0.453,
+        0.3054
+      ]
+    },
+    {
+      "task": 13,
+      "domain": "integral",
+      "pattern": "alternative",
+      "expected": "Correct",
+      "lines": [
+        "F(x)=1*x^2+7",
+        "F(2)-F(0)=4"
+      ],
+      "full": "Correct",
+      "last": "Correct",
+      "checks": [
+        true,
+        true
+      ],
+      "score": 100.0,
+      "full_ms": [
+        1.0742,
+        1.43,
+        1.0335
+      ],
+      "last_ms": [
+        0.6028,
+        0.5852,
+        0.6235
+      ]
+    },
+    {
+      "task": 13,
+      "domain": "integral",
+      "pattern": "wrong_setup",
+      "expected": "Incorrect",
+      "lines": [
+        "F(x)=2*x^2",
+        "4"
+      ],
+      "full": "Incorrect",
+      "last": "Correct",
+      "checks": [
+        false,
+        true
+      ],
+      "score": 50.0,
+      "full_ms": [
+        4.9323,
+        4.2583,
+        3.95
+      ],
+      "last_ms": [
+        0.285,
+        0.2776,
+        0.2945
+      ]
+    },
+    {
+      "task": 13,
+      "domain": "integral",
+      "pattern": "wrong_end",
+      "expected": "Incorrect",
+      "lines": [
+        "F(x)=1*x^2",
+        "5"
+      ],
+      "full": "Incorrect",
+      "last": "Incorrect",
+      "checks": [
+        true,
+        false
+      ],
+      "score": 50.0,
+      "full_ms": [
+        1.4428,
+        1.0515,
+        1.0256
+      ],
+      "last_ms": [
+        0.9593,
+        0.2748,
+        0.2809
+      ]
+    },
+    {
+      "task": 13,
+      "domain": "integral",
+      "pattern": "unfinished",
+      "expected": "Incomplete",
+      "lines": [
+        "F(x)=1*x^2"
+      ],
+      "full": "Incomplete",
+      "last": "Incomplete",
+      "checks": [
+        true
+      ],
+      "score": 50.0,
+      "full_ms": [
+        0.8046,
+        0.6813,
+        1.0197
+      ],
+      "last_ms": [
+        0.7347,
+        0.6906,
+        0.9698
+      ]
+    },
+    {
+      "task": 13,
+      "domain": "integral",
+      "pattern": "true_prose",
+      "expected": "Correct",
+      "lines": [
+        "The integrand is continuous.",
+        "F(x)=1*x^2",
+        "4"
+      ],
+      "full": "Needs Review",
+      "last": "Correct",
+      "checks": [
+        null,
+        true,
+        true
+      ],
+      "score": null,
+      "full_ms": [
+        1.2806,
+        1.3116,
+        1.5129
+      ],
+      "last_ms": [
+        0.2984,
+        0.4576,
+        0.4717
+      ]
+    },
+    {
+      "task": 13,
+      "domain": "integral",
+      "pattern": "mixed",
+      "expected": "Incorrect",
+      "lines": [
+        "The integrand is continuous.",
+        "F(x)=2*x^2",
+        "4"
+      ],
+      "full": "Needs Review",
+      "last": "Correct",
+      "checks": [
+        null,
+        false,
+        true
+      ],
+      "score": null,
+      "full_ms": [
+        3.7202,
+        4.0378,
+        3.6687
+      ],
+      "last_ms": [
+        0.3007,
+        0.293,
+        0.3147
+      ]
+    },
+    {
+      "task": 13,
+      "domain": "integral",
+      "pattern": "domain",
+      "expected": "Incorrect",
+      "lines": [
+        "F(x)=1*x^2+0/(x-1)",
+        "4"
+      ],
+      "full": "Correct",
+      "last": "Correct",
+      "checks": [
+        true,
+        true
+      ],
+      "score": 100.0,
+      "full_ms": [
+        1.11,
+        1.2341,
+        1.0503
+      ],
+      "last_ms": [
+        0.2786,
+        0.329,
+        0.2931
+      ]
+    },
+    {
+      "task": 14,
+      "domain": "integral",
+      "pattern": "direct",
+      "expected": "Correct",
+      "lines": [
+        "F(x)=2*x^2",
+        "18"
+      ],
+      "full": "Correct",
+      "last": "Correct",
+      "checks": [
+        true,
+        true
+      ],
+      "score": 100.0,
+      "full_ms": [
+        0.7499,
+        0.9546,
+        0.7532
+      ],
+      "last_ms": [
+        0.2996,
+        0.3473,
+        0.3045
+      ]
+    },
+    {
+      "task": 14,
+      "domain": "integral",
+      "pattern": "alternative",
+      "expected": "Correct",
+      "lines": [
+        "F(x)=2*x^2+7",
+        "F(3)-F(0)=18"
+      ],
+      "full": "Correct",
+      "last": "Correct",
+      "checks": [
+        true,
+        true
+      ],
+      "score": 100.0,
+      "full_ms": [
+        1.2811,
+        1.1486,
+        1.0792
+      ],
+      "last_ms": [
+        0.5907,
+        0.5998,
+        0.5959
+      ]
+    },
+    {
+      "task": 14,
+      "domain": "integral",
+      "pattern": "wrong_setup",
+      "expected": "Incorrect",
+      "lines": [
+        "F(x)=3*x^2",
+        "18"
+      ],
+      "full": "Incorrect",
+      "last": "Correct",
+      "checks": [
+        false,
+        true
+      ],
+      "score": 50.0,
+      "full_ms": [
+        4.175,
+        4.3036,
+        3.5288
+      ],
+      "last_ms": [
+        0.4234,
+        0.3299,
+        0.3368
+      ]
+    },
+    {
+      "task": 14,
+      "domain": "integral",
+      "pattern": "wrong_end",
+      "expected": "Incorrect",
+      "lines": [
+        "F(x)=2*x^2",
+        "19"
+      ],
+      "full": "Incorrect",
+      "last": "Incorrect",
+      "checks": [
+        true,
+        false
+      ],
+      "score": 50.0,
+      "full_ms": [
+        1.0158,
+        0.7704,
+        0.8383
+      ],
+      "last_ms": [
+        0.4749,
+        0.3046,
+        0.3418
+      ]
+    },
+    {
+      "task": 14,
+      "domain": "integral",
+      "pattern": "unfinished",
+      "expected": "Incomplete",
+      "lines": [
+        "F(x)=2*x^2"
+      ],
+      "full": "Incomplete",
+      "last": "Incomplete",
+      "checks": [
+        true
+      ],
+      "score": 50.0,
+      "full_ms": [
+        0.5363,
+        0.6527,
+        0.5194
+      ],
+      "last_ms": [
+        0.5172,
+        0.7924,
+        0.739
+      ]
+    },
+    {
+      "task": 14,
+      "domain": "integral",
+      "pattern": "true_prose",
+      "expected": "Correct",
+      "lines": [
+        "The integrand is continuous.",
+        "F(x)=2*x^2",
+        "18"
+      ],
+      "full": "Needs Review",
+      "last": "Correct",
+      "checks": [
+        null,
+        true,
+        true
+      ],
+      "score": null,
+      "full_ms": [
+        1.0753,
+        1.5828,
+        0.9691
+      ],
+      "last_ms": [
+        0.354,
+        0.3302,
+        0.3447
+      ]
+    },
+    {
+      "task": 14,
+      "domain": "integral",
+      "pattern": "mixed",
+      "expected": "Incorrect",
+      "lines": [
+        "The integrand is continuous.",
+        "F(x)=3*x^2",
+        "18"
+      ],
+      "full": "Needs Review",
+      "last": "Correct",
+      "checks": [
+        null,
+        false,
+        true
+      ],
+      "score": null,
+      "full_ms": [
+        4.0056,
+        3.9093,
+        3.7551
+      ],
+      "last_ms": [
+        0.3348,
+        0.3162,
+        0.3772
+      ]
+    },
+    {
+      "task": 14,
+      "domain": "integral",
+      "pattern": "domain",
+      "expected": "Incorrect",
+      "lines": [
+        "F(x)=2*x^2+0/(x-1)",
+        "18"
+      ],
+      "full": "Correct",
+      "last": "Correct",
+      "checks": [
+        true,
+        true
+      ],
+      "score": 100.0,
+      "full_ms": [
+        0.8488,
+        1.9361,
+        0.8763
+      ],
+      "last_ms": [
+        0.3187,
+        0.3806,
+        0.4909
+      ]
+    },
+    {
+      "task": 15,
+      "domain": "integral",
+      "pattern": "direct",
+      "expected": "Correct",
+      "lines": [
+        "F(x)=3*x^2",
+        "48"
+      ],
+      "full": "Correct",
+      "last": "Correct",
+      "checks": [
+        true,
+        true
+      ],
+      "score": 100.0,
+      "full_ms": [
+        0.7317,
+        0.7119,
+        0.7928
+      ],
+      "last_ms": [
+        0.4468,
+        0.3777,
+        0.3
+      ]
+    },
+    {
+      "task": 15,
+      "domain": "integral",
+      "pattern": "alternative",
+      "expected": "Correct",
+      "lines": [
+        "F(x)=3*x^2+7",
+        "F(4)-F(0)=48"
+      ],
+      "full": "Correct",
+      "last": "Correct",
+      "checks": [
+        true,
+        true
+      ],
+      "score": 100.0,
+      "full_ms": [
+        1.0168,
+        1.4759,
+        1.0738
+      ],
+      "last_ms": [
+        0.6169,
+        0.6112,
+        0.5957
+      ]
+    },
+    {
+      "task": 15,
+      "domain": "integral",
+      "pattern": "wrong_setup",
+      "expected": "Incorrect",
+      "lines": [
+        "F(x)=4*x^2",
+        "48"
+      ],
+      "full": "Incorrect",
+      "last": "Correct",
+      "checks": [
+        false,
+        true
+      ],
+      "score": 50.0,
+      "full_ms": [
+        4.0939,
+        3.6625,
+        3.7324
+      ],
+      "last_ms": [
+        0.3255,
+        0.3062,
+        0.457
+      ]
+    },
+    {
+      "task": 15,
+      "domain": "integral",
+      "pattern": "wrong_end",
+      "expected": "Incorrect",
+      "lines": [
+        "F(x)=3*x^2",
+        "49"
+      ],
+      "full": "Incorrect",
+      "last": "Incorrect",
+      "checks": [
+        true,
+        false
+      ],
+      "score": 50.0,
+      "full_ms": [
+        0.7484,
+        0.809,
+        1.0144
+      ],
+      "last_ms": [
+        0.3745,
+        0.319,
+        0.3963
+      ]
+    },
+    {
+      "task": 15,
+      "domain": "integral",
+      "pattern": "unfinished",
+      "expected": "Incomplete",
+      "lines": [
+        "F(x)=3*x^2"
+      ],
+      "full": "Incomplete",
+      "last": "Incomplete",
+      "checks": [
+        true
+      ],
+      "score": 50.0,
+      "full_ms": [
+        0.4753,
+        0.4814,
+        0.4993
+      ],
+      "last_ms": [
+        0.4895,
+        0.4914,
+        0.555
+      ]
+    },
+    {
+      "task": 15,
+      "domain": "integral",
+      "pattern": "true_prose",
+      "expected": "Correct",
+      "lines": [
+        "The integrand is continuous.",
+        "F(x)=3*x^2",
+        "48"
+      ],
+      "full": "Needs Review",
+      "last": "Correct",
+      "checks": [
+        null,
+        true,
+        true
+      ],
+      "score": null,
+      "full_ms": [
+        0.9739,
+        1.2051,
+        0.9609
+      ],
+      "last_ms": [
+        0.31,
+        0.4652,
+        0.3155
+      ]
+    },
+    {
+      "task": 15,
+      "domain": "integral",
+      "pattern": "mixed",
+      "expected": "Incorrect",
+      "lines": [
+        "The integrand is continuous.",
+        "F(x)=4*x^2",
+        "48"
+      ],
+      "full": "Needs Review",
+      "last": "Correct",
+      "checks": [
+        null,
+        false,
+        true
+      ],
+      "score": null,
+      "full_ms": [
+        3.8014,
+        30.7981,
+        3.9201
+      ],
+      "last_ms": [
+        0.3088,
+        0.3341,
+        0.3609
+      ]
+    },
+    {
+      "task": 15,
+      "domain": "integral",
+      "pattern": "domain",
+      "expected": "Incorrect",
+      "lines": [
+        "F(x)=3*x^2+0/(x-1)",
+        "48"
+      ],
+      "full": "Correct",
+      "last": "Correct",
+      "checks": [
+        true,
+        true
+      ],
+      "score": 100.0,
+      "full_ms": [
+        0.8759,
+        0.8784,
+        0.8298
+      ],
+      "last_ms": [
+        0.2963,
+        0.2993,
+        0.3215
+      ]
+    },
+    {
+      "task": 16,
+      "domain": "integral",
+      "pattern": "direct",
+      "expected": "Correct",
+      "lines": [
+        "F(x)=4*x^2",
+        "100"
+      ],
+      "full": "Correct",
+      "last": "Correct",
+      "checks": [
+        true,
+        true
+      ],
+      "score": 100.0,
+      "full_ms": [
+        0.9651,
+        0.7174,
+        0.7705
+      ],
+      "last_ms": [
+        0.3204,
+        0.3819,
+        0.3001
+      ]
+    },
+    {
+      "task": 16,
+      "domain": "integral",
+      "pattern": "alternative",
+      "expected": "Correct",
+      "lines": [
+        "F(x)=4*x^2+7",
+        "F(5)-F(0)=100"
+      ],
+      "full": "Correct",
+      "last": "Correct",
+      "checks": [
+        true,
+        true
+      ],
+      "score": 100.0,
+      "full_ms": [
+        1.027,
+        1.1157,
+        1.0752
+      ],
+      "last_ms": [
+        0.6163,
+        0.5751,
+        0.6241
+      ]
+    },
+    {
+      "task": 16,
+      "domain": "integral",
+      "pattern": "wrong_setup",
+      "expected": "Incorrect",
+      "lines": [
+        "F(x)=5*x^2",
+        "100"
+      ],
+      "full": "Incorrect",
+      "last": "Correct",
+      "checks": [
+        false,
+        true
+      ],
+      "score": 50.0,
+      "full_ms": [
+        3.766,
+        3.5713,
+        3.5734
+      ],
+      "last_ms": [
+        0.3317,
+        0.2975,
+        0.385
+      ]
+    },
+    {
+      "task": 16,
+      "domain": "integral",
+      "pattern": "wrong_end",
+      "expected": "Incorrect",
+      "lines": [
+        "F(x)=4*x^2",
+        "101"
+      ],
+      "full": "Incorrect",
+      "last": "Incorrect",
+      "checks": [
+        true,
+        false
+      ],
+      "score": 50.0,
+      "full_ms": [
+        0.7213,
+        0.7817,
+        0.7999
+      ],
+      "last_ms": [
+        0.3638,
+        0.3134,
+        1.5033
+      ]
+    },
+    {
+      "task": 16,
+      "domain": "integral",
+      "pattern": "unfinished",
+      "expected": "Incomplete",
+      "lines": [
+        "F(x)=4*x^2"
+      ],
+      "full": "Incomplete",
+      "last": "Incomplete",
+      "checks": [
+        true
+      ],
+      "score": 50.0,
+      "full_ms": [
+        0.4778,
+        0.6274,
+        0.5164
+      ],
+      "last_ms": [
+        0.4931,
+        0.534,
+        0.5031
+      ]
+    },
+    {
+      "task": 16,
+      "domain": "integral",
+      "pattern": "true_prose",
+      "expected": "Correct",
+      "lines": [
+        "The integrand is continuous.",
+        "F(x)=4*x^2",
+        "100"
+      ],
+      "full": "Needs Review",
+      "last": "Correct",
+      "checks": [
+        null,
+        true,
+        true
+      ],
+      "score": null,
+      "full_ms": [
+        0.9559,
+        1.4221,
+        1.0756
+      ],
+      "last_ms": [
+        0.3157,
+        0.3072,
+        0.3244
+      ]
+    },
+    {
+      "task": 16,
+      "domain": "integral",
+      "pattern": "mixed",
+      "expected": "Incorrect",
+      "lines": [
+        "The integrand is continuous.",
+        "F(x)=5*x^2",
+        "100"
+      ],
+      "full": "Needs Review",
+      "last": "Correct",
+      "checks": [
+        null,
+        false,
+        true
+      ],
+      "score": null,
+      "full_ms": [
+        3.7533,
+        3.8422,
+        3.9549
+      ],
+      "last_ms": [
+        0.3163,
+        0.6357,
+        0.3335
+      ]
+    },
+    {
+      "task": 16,
+      "domain": "integral",
+      "pattern": "domain",
+      "expected": "Incorrect",
+      "lines": [
+        "F(x)=4*x^2+0/(x-1)",
+        "100"
+      ],
+      "full": "Correct",
+      "last": "Correct",
+      "checks": [
+        true,
+        true
+      ],
+      "score": 100.0,
+      "full_ms": [
+        1.0143,
+        0.857,
+        0.8284
+      ],
+      "last_ms": [
+        0.3121,
+        0.2988,
+        0.3088
+      ]
+    },
+    {
+      "task": 17,
+      "domain": "integral",
+      "pattern": "direct",
+      "expected": "Correct",
+      "lines": [
+        "F(x)=5*x^2",
+        "180"
+      ],
+      "full": "Correct",
+      "last": "Correct",
+      "checks": [
+        true,
+        true
+      ],
+      "score": 100.0,
+      "full_ms": [
+        0.7642,
+        0.7135,
+        0.7837
+      ],
+      "last_ms": [
+        0.2943,
+        0.3787,
+        0.2878
+      ]
+    },
+    {
+      "task": 17,
+      "domain": "integral",
+      "pattern": "alternative",
+      "expected": "Correct",
+      "lines": [
+        "F(x)=5*x^2+7",
+        "F(6)-F(0)=180"
+      ],
+      "full": "Correct",
+      "last": "Correct",
+      "checks": [
+        true,
+        true
+      ],
+      "score": 100.0,
+      "full_ms": [
+        1.4785,
+        1.1457,
+        1.0575
+      ],
+      "last_ms": [
+        0.61,
+        0.5947,
+        0.6018
+      ]
+    },
+    {
+      "task": 17,
+      "domain": "integral",
+      "pattern": "wrong_setup",
+      "expected": "Incorrect",
+      "lines": [
+        "F(x)=6*x^2",
+        "180"
+      ],
+      "full": "Incorrect",
+      "last": "Correct",
+      "checks": [
+        false,
+        true
+      ],
+      "score": 50.0,
+      "full_ms": [
+        3.8827,
+        3.5486,
+        3.7791
+      ],
+      "last_ms": [
+        0.331,
+        0.3218,
+        0.327
+      ]
+    },
+    {
+      "task": 17,
+      "domain": "integral",
+      "pattern": "wrong_end",
+      "expected": "Incorrect",
+      "lines": [
+        "F(x)=5*x^2",
+        "181"
+      ],
+      "full": "Incorrect",
+      "last": "Incorrect",
+      "checks": [
+        true,
+        false
+      ],
+      "score": 50.0,
+      "full_ms": [
+        0.7715,
+        0.9908,
+        0.7454
+      ],
+      "last_ms": [
+        0.3252,
+        0.3407,
+        0.3549
+      ]
+    },
+    {
+      "task": 17,
+      "domain": "integral",
+      "pattern": "unfinished",
+      "expected": "Incomplete",
+      "lines": [
+        "F(x)=5*x^2"
+      ],
+      "full": "Incomplete",
+      "last": "Incomplete",
+      "checks": [
+        true
+      ],
+      "score": 50.0,
+      "full_ms": [
+        0.4985,
+        0.7941,
+        0.5136
+      ],
+      "last_ms": [
+        0.4867,
+        0.9316,
+        0.4916
+      ]
+    },
+    {
+      "task": 17,
+      "domain": "integral",
+      "pattern": "true_prose",
+      "expected": "Correct",
+      "lines": [
+        "The integrand is continuous.",
+        "F(x)=5*x^2",
+        "180"
+      ],
+      "full": "Needs Review",
+      "last": "Correct",
+      "checks": [
+        null,
+        true,
+        true
+      ],
+      "score": null,
+      "full_ms": [
+        1.0051,
+        1.6987,
+        0.9477
+      ],
+      "last_ms": [
+        0.3291,
+        0.4508,
+        0.342
+      ]
+    },
+    {
+      "task": 17,
+      "domain": "integral",
+      "pattern": "mixed",
+      "expected": "Incorrect",
+      "lines": [
+        "The integrand is continuous.",
+        "F(x)=6*x^2",
+        "180"
+      ],
+      "full": "Needs Review",
+      "last": "Correct",
+      "checks": [
+        null,
+        false,
+        true
+      ],
+      "score": null,
+      "full_ms": [
+        3.7639,
+        5.3975,
+        3.8279
+      ],
+      "last_ms": [
+        0.503,
+        0.4772,
+        0.3408
+      ]
+    },
+    {
+      "task": 17,
+      "domain": "integral",
+      "pattern": "domain",
+      "expected": "Incorrect",
+      "lines": [
+        "F(x)=5*x^2+0/(x-1)",
+        "180"
+      ],
+      "full": "Correct",
+      "last": "Correct",
+      "checks": [
+        true,
+        true
+      ],
+      "score": 100.0,
+      "full_ms": [
+        0.8376,
+        1.3271,
+        0.8288
+      ],
+      "last_ms": [
+        0.3145,
+        0.446,
+        0.3183
+      ]
+    },
+    {
+      "task": 18,
+      "domain": "integral",
+      "pattern": "direct",
+      "expected": "Correct",
+      "lines": [
+        "F(x)=6*x^2",
+        "294"
+      ],
+      "full": "Correct",
+      "last": "Correct",
+      "checks": [
+        true,
+        true
+      ],
+      "score": 100.0,
+      "full_ms": [
+        0.7535,
+        1.0996,
+        0.7856
+      ],
+      "last_ms": [
+        0.2959,
+        0.5094,
+        0.2913
+      ]
+    },
+    {
+      "task": 18,
+      "domain": "integral",
+      "pattern": "alternative",
+      "expected": "Correct",
+      "lines": [
+        "F(x)=6*x^2+7",
+        "F(7)-F(0)=294"
+      ],
+      "full": "Correct",
+      "last": "Correct",
+      "checks": [
+        true,
+        true
+      ],
+      "score": 100.0,
+      "full_ms": [
+        1.4417,
+        1.6678,
+        1.0681
+      ],
+      "last_ms": [
+        0.7196,
+        1.0694,
+        0.6043
+      ]
+    },
+    {
+      "task": 18,
+      "domain": "integral",
+      "pattern": "wrong_setup",
+      "expected": "Incorrect",
+      "lines": [
+        "F(x)=7*x^2",
+        "294"
+      ],
+      "full": "Incorrect",
+      "last": "Correct",
+      "checks": [
+        false,
+        true
+      ],
+      "score": 50.0,
+      "full_ms": [
+        3.654,
+        4.2706,
+        4.1477
+      ],
+      "last_ms": [
+        0.3597,
+        0.4139,
+        0.3629
+      ]
+    },
+    {
+      "task": 18,
+      "domain": "integral",
+      "pattern": "wrong_end",
+      "expected": "Incorrect",
+      "lines": [
+        "F(x)=6*x^2",
+        "295"
+      ],
+      "full": "Incorrect",
+      "last": "Incorrect",
+      "checks": [
+        true,
+        false
+      ],
+      "score": 50.0,
+      "full_ms": [
+        0.7431,
+        0.8489,
+        0.8589
+      ],
+      "last_ms": [
+        0.3526,
+        0.3134,
+        0.3437
+      ]
+    },
+    {
+      "task": 18,
+      "domain": "integral",
+      "pattern": "unfinished",
+      "expected": "Incomplete",
+      "lines": [
+        "F(x)=6*x^2"
+      ],
+      "full": "Incomplete",
+      "last": "Incomplete",
+      "checks": [
+        true
+      ],
+      "score": 50.0,
+      "full_ms": [
+        0.4833,
+        0.4852,
+        0.51
+      ],
+      "last_ms": [
+        0.5112,
+        0.4809,
+        0.5559
+      ]
+    },
+    {
+      "task": 18,
+      "domain": "integral",
+      "pattern": "true_prose",
+      "expected": "Correct",
+      "lines": [
+        "The integrand is continuous.",
+        "F(x)=6*x^2",
+        "294"
+      ],
+      "full": "Needs Review",
+      "last": "Correct",
+      "checks": [
+        null,
+        true,
+        true
+      ],
+      "score": null,
+      "full_ms": [
+        0.9279,
+        1.0199,
+        0.9413
+      ],
+      "last_ms": [
+        0.3183,
+        0.3033,
+        0.3161
+      ]
+    },
+    {
+      "task": 18,
+      "domain": "integral",
+      "pattern": "mixed",
+      "expected": "Incorrect",
+      "lines": [
+        "The integrand is continuous.",
+        "F(x)=7*x^2",
+        "294"
+      ],
+      "full": "Needs Review",
+      "last": "Correct",
+      "checks": [
+        null,
+        false,
+        true
+      ],
+      "score": null,
+      "full_ms": [
+        3.907,
+        3.7081,
+        3.6778
+      ],
+      "last_ms": [
+        0.3309,
+        0.2943,
+        0.3202
+      ]
+    },
+    {
+      "task": 18,
+      "domain": "integral",
+      "pattern": "domain",
+      "expected": "Incorrect",
+      "lines": [
+        "F(x)=6*x^2+0/(x-1)",
+        "294"
+      ],
+      "full": "Correct",
+      "last": "Correct",
+      "checks": [
+        true,
+        true
+      ],
+      "score": 100.0,
+      "full_ms": [
+        0.8317,
+        0.8371,
+        0.8197
+      ],
+      "last_ms": [
+        0.339,
+        0.3512,
+        0.3654
+      ]
+    },
+    {
+      "task": 19,
+      "domain": "ode",
+      "pattern": "direct",
+      "expected": "Correct",
+      "lines": [
+        "y=1*x^2+x+C",
+        "y=1*x^2+x+1"
+      ],
+      "full": "Correct",
+      "last": "Correct",
+      "checks": [
+        true,
+        true
+      ],
+      "score": 100.0,
+      "full_ms": [
+        1.4778,
+        0.9954,
+        1.1068
+      ],
+      "last_ms": [
+        0.7888,
+        0.6163,
+        0.542
+      ]
+    },
+    {
+      "task": 19,
+      "domain": "ode",
+      "pattern": "alternative",
+      "expected": "Correct",
+      "lines": [
+        "y=x*(1*x+1)+C",
+        "C=1",
+        "y=x*(1*x+1)+1"
+      ],
+      "full": "Correct",
+      "last": "Correct",
+      "checks": [
+        true,
+        true,
+        true
+      ],
+      "score": 100.0,
+      "full_ms": [
+        1.4807,
+        1.7039,
+        1.9526
+      ],
+      "last_ms": [
+        0.6301,
+        0.5538,
+        0.5484
+      ]
+    },
+    {
+      "task": 19,
+      "domain": "ode",
+      "pattern": "wrong_setup",
+      "expected": "Incorrect",
+      "lines": [
+        "y=2*x^2+x+C",
+        "y=1*x^2+x+1"
+      ],
+      "full": "Incorrect",
+      "last": "Correct",
+      "checks": [
+        false,
+        true
+      ],
+      "score": 50.0,
+      "full_ms": [
+        3.7207,
+        3.7372,
+        3.7718
+      ],
+      "last_ms": [
+        0.5774,
+        0.6919,
+        0.5564
+      ]
+    },
+    {
+      "task": 19,
+      "domain": "ode",
+      "pattern": "wrong_end",
+      "expected": "Incorrect",
+      "lines": [
+        "y=1*x^2+x+C",
+        "y=1*x^2+x+2"
+      ],
+      "full": "Incorrect",
+      "last": "Incorrect",
+      "checks": [
+        true,
+        false
+      ],
+      "score": 50.0,
+      "full_ms": [
+        0.9591,
+        1.0486,
+        0.9811
+      ],
+      "last_ms": [
+        0.5953,
+        0.5518,
+        0.5806
+      ]
+    },
+    {
+      "task": 19,
+      "domain": "ode",
+      "pattern": "unfinished",
+      "expected": "Incomplete",
+      "lines": [
+        "y=1*x^2+x+C"
+      ],
+      "full": "Incomplete",
+      "last": "Incomplete",
+      "checks": [
+        true
+      ],
+      "score": 50.0,
+      "full_ms": [
+        0.4455,
+        0.4479,
+        0.4503
+      ],
+      "last_ms": [
+        0.4686,
+        0.4497,
+        0.4697
+      ]
+    },
+    {
+      "task": 19,
+      "domain": "ode",
+      "pattern": "true_prose",
+      "expected": "Correct",
+      "lines": [
+        "The derivative is positive at one.",
+        "y=1*x^2+x+C",
+        "y=1*x^2+x+1"
+      ],
+      "full": "Needs Review",
+      "last": "Correct",
+      "checks": [
+        null,
+        true,
+        true
+      ],
+      "score": null,
+      "full_ms": [
+        1.2214,
+        1.1809,
+        1.1899
+      ],
+      "last_ms": [
+        0.5072,
+        0.5425,
+        0.5463
+      ]
+    },
+    {
+      "task": 19,
+      "domain": "ode",
+      "pattern": "mixed",
+      "expected": "Incorrect",
+      "lines": [
+        "The derivative is positive at one.",
+        "y=2*x^2+x+C",
+        "y=1*x^2+x+1"
+      ],
+      "full": "Needs Review",
+      "last": "Correct",
+      "checks": [
+        null,
+        false,
+        true
+      ],
+      "score": null,
+      "full_ms": [
+        4.1106,
+        3.897,
+        3.987
+      ],
+      "last_ms": [
+        0.6367,
+        0.5274,
+        0.6118
+      ]
+    },
+    {
+      "task": 19,
+      "domain": "ode",
+      "pattern": "domain",
+      "expected": "Incorrect",
+      "lines": [
+        "y=1*x^2+x+1+0/(x-1)",
+        "y=1*x^2+x+1"
+      ],
+      "full": "Correct",
+      "last": "Correct",
+      "checks": [
+        true,
+        true
+      ],
+      "score": 100.0,
+      "full_ms": [
+        1.1295,
+        1.3079,
+        1.528
+      ],
+      "last_ms": [
+        0.5476,
+        0.5242,
+        0.5762
+      ]
+    },
+    {
+      "task": 20,
+      "domain": "ode",
+      "pattern": "direct",
+      "expected": "Correct",
+      "lines": [
+        "y=2*x^2+x+C",
+        "y=2*x^2+x+2"
+      ],
+      "full": "Correct",
+      "last": "Correct",
+      "checks": [
+        true,
+        true
+      ],
+      "score": 100.0,
+      "full_ms": [
+        1.0293,
+        1.1233,
+        1.4345
+      ],
+      "last_ms": [
+        0.596,
+        0.6111,
+        0.5558
+      ]
+    },
+    {
+      "task": 20,
+      "domain": "ode",
+      "pattern": "alternative",
+      "expected": "Correct",
+      "lines": [
+        "y=x*(2*x+1)+C",
+        "C=2",
+        "y=x*(2*x+1)+2"
+      ],
+      "full": "Correct",
+      "last": "Correct",
+      "checks": [
+        true,
+        true,
+        true
+      ],
+      "score": 100.0,
+      "full_ms": [
+        1.4989,
+        1.5264,
+        1.6008
+      ],
+      "last_ms": [
+        0.602,
+        0.5276,
+        0.679
+      ]
+    },
+    {
+      "task": 20,
+      "domain": "ode",
+      "pattern": "wrong_setup",
+      "expected": "Incorrect",
+      "lines": [
+        "y=3*x^2+x+C",
+        "y=2*x^2+x+2"
+      ],
+      "full": "Incorrect",
+      "last": "Correct",
+      "checks": [
+        false,
+        true
+      ],
+      "score": 50.0,
+      "full_ms": [
+        3.8102,
+        3.7168,
+        3.8683
+      ],
+      "last_ms": [
+        0.5938,
+        0.5128,
+        0.5623
+      ]
+    },
+    {
+      "task": 20,
+      "domain": "ode",
+      "pattern": "wrong_end",
+      "expected": "Incorrect",
+      "lines": [
+        "y=2*x^2+x+C",
+        "y=2*x^2+x+3"
+      ],
+      "full": "Incorrect",
+      "last": "Incorrect",
+      "checks": [
+        true,
+        false
+      ],
+      "score": 50.0,
+      "full_ms": [
+        0.9869,
+        1.1013,
+        0.9991
+      ],
+      "last_ms": [
+        0.5591,
+        0.5226,
+        0.6307
+      ]
+    },
+    {
+      "task": 20,
+      "domain": "ode",
+      "pattern": "unfinished",
+      "expected": "Incomplete",
+      "lines": [
+        "y=2*x^2+x+C"
+      ],
+      "full": "Incomplete",
+      "last": "Incomplete",
+      "checks": [
+        true
+      ],
+      "score": 50.0,
+      "full_ms": [
+        0.4492,
+        0.462,
+        0.5932
+      ],
+      "last_ms": [
+        0.5892,
+        0.4507,
+        0.4761
+      ]
+    },
+    {
+      "task": 20,
+      "domain": "ode",
+      "pattern": "true_prose",
+      "expected": "Correct",
+      "lines": [
+        "The derivative is positive at one.",
+        "y=2*x^2+x+C",
+        "y=2*x^2+x+2"
+      ],
+      "full": "Needs Review",
+      "last": "Correct",
+      "checks": [
+        null,
+        true,
+        true
+      ],
+      "score": null,
+      "full_ms": [
+        1.2309,
+        1.1735,
+        1.2102
+      ],
+      "last_ms": [
+        0.7102,
+        0.5345,
+        0.5289
+      ]
+    },
+    {
+      "task": 20,
+      "domain": "ode",
+      "pattern": "mixed",
+      "expected": "Incorrect",
+      "lines": [
+        "The derivative is positive at one.",
+        "y=3*x^2+x+C",
+        "y=2*x^2+x+2"
+      ],
+      "full": "Needs Review",
+      "last": "Correct",
+      "checks": [
+        null,
+        false,
+        true
+      ],
+      "score": null,
+      "full_ms": [
+        3.9578,
+        4.4502,
+        4.4592
+      ],
+      "last_ms": [
+        0.616,
+        0.6028,
+        0.604
+      ]
+    },
+    {
+      "task": 20,
+      "domain": "ode",
+      "pattern": "domain",
+      "expected": "Incorrect",
+      "lines": [
+        "y=2*x^2+x+2+0/(x-1)",
+        "y=2*x^2+x+2"
+      ],
+      "full": "Correct",
+      "last": "Correct",
+      "checks": [
+        true,
+        true
+      ],
+      "score": 100.0,
+      "full_ms": [
+        1.1344,
+        1.2143,
+        1.1355
+      ],
+      "last_ms": [
+        0.5488,
+        0.5633,
+        0.587
+      ]
+    },
+    {
+      "task": 21,
+      "domain": "ode",
+      "pattern": "direct",
+      "expected": "Correct",
+      "lines": [
+        "y=3*x^2+x+C",
+        "y=3*x^2+x+3"
+      ],
+      "full": "Correct",
+      "last": "Correct",
+      "checks": [
+        true,
+        true
+      ],
+      "score": 100.0,
+      "full_ms": [
+        1.0356,
+        0.9856,
+        1.0579
+      ],
+      "last_ms": [
+        0.5207,
+        0.5822,
+        0.5435
+      ]
+    },
+    {
+      "task": 21,
+      "domain": "ode",
+      "pattern": "alternative",
+      "expected": "Correct",
+      "lines": [
+        "y=x*(3*x+1)+C",
+        "C=3",
+        "y=x*(3*x+1)+3"
+      ],
+      "full": "Correct",
+      "last": "Correct",
+      "checks": [
+        true,
+        true,
+        true
+      ],
+      "score": 100.0,
+      "full_ms": [
+        1.476,
+        1.5248,
+        1.4751
+      ],
+      "last_ms": [
+        0.5807,
+        0.5474,
+        0.5495
+      ]
+    },
+    {
+      "task": 21,
+      "domain": "ode",
+      "pattern": "wrong_setup",
+      "expected": "Incorrect",
+      "lines": [
+        "y=4*x^2+x+C",
+        "y=3*x^2+x+3"
+      ],
+      "full": "Incorrect",
+      "last": "Correct",
+      "checks": [
+        false,
+        true
+      ],
+      "score": 50.0,
+      "full_ms": [
+        3.7273,
+        3.7122,
+        3.7777
+      ],
+      "last_ms": [
+        0.7484,
+        0.5317,
+        0.5783
+      ]
+    },
+    {
+      "task": 21,
+      "domain": "ode",
+      "pattern": "wrong_end",
+      "expected": "Incorrect",
+      "lines": [
+        "y=3*x^2+x+C",
+        "y=3*x^2+x+4"
+      ],
+      "full": "Incorrect",
+      "last": "Incorrect",
+      "checks": [
+        true,
+        false
+      ],
+      "score": 50.0,
+      "full_ms": [
+        0.9797,
+        1.0622,
+        0.9697
+      ],
+      "last_ms": [
+        0.5814,
+        0.5437,
+        0.5946
+      ]
+    },
+    {
+      "task": 21,
+      "domain": "ode",
+      "pattern": "unfinished",
+      "expected": "Incomplete",
+      "lines": [
+        "y=3*x^2+x+C"
+      ],
+      "full": "Incomplete",
+      "last": "Incomplete",
+      "checks": [
+        true
+      ],
+      "score": 50.0,
+      "full_ms": [
+        0.4825,
+        0.7922,
+        0.4571
+      ],
+      "last_ms": [
+        0.4691,
+        0.6008,
+        0.575
+      ]
+    },
+    {
+      "task": 21,
+      "domain": "ode",
+      "pattern": "true_prose",
+      "expected": "Correct",
+      "lines": [
+        "The derivative is positive at one.",
+        "y=3*x^2+x+C",
+        "y=3*x^2+x+3"
+      ],
+      "full": "Needs Review",
+      "last": "Correct",
+      "checks": [
+        null,
+        true,
+        true
+      ],
+      "score": null,
+      "full_ms": [
+        1.2608,
+        1.5463,
+        1.4686
+      ],
+      "last_ms": [
+        0.5228,
+        0.5545,
+        1.5486
+      ]
+    },
+    {
+      "task": 21,
+      "domain": "ode",
+      "pattern": "mixed",
+      "expected": "Incorrect",
+      "lines": [
+        "The derivative is positive at one.",
+        "y=4*x^2+x+C",
+        "y=3*x^2+x+3"
+      ],
+      "full": "Needs Review",
+      "last": "Correct",
+      "checks": [
+        null,
+        false,
+        true
+      ],
+      "score": null,
+      "full_ms": [
+        3.9496,
+        4.1909,
+        4.1449
+      ],
+      "last_ms": [
+        0.6023,
+        0.5644,
+        0.5819
+      ]
+    },
+    {
+      "task": 21,
+      "domain": "ode",
+      "pattern": "domain",
+      "expected": "Incorrect",
+      "lines": [
+        "y=3*x^2+x+3+0/(x-1)",
+        "y=3*x^2+x+3"
+      ],
+      "full": "Correct",
+      "last": "Correct",
+      "checks": [
+        true,
+        true
+      ],
+      "score": 100.0,
+      "full_ms": [
+        1.1405,
+        1.2186,
+        1.1377
+      ],
+      "last_ms": [
+        0.5379,
+        0.5285,
+        0.5748
+      ]
+    },
+    {
+      "task": 22,
+      "domain": "ode",
+      "pattern": "direct",
+      "expected": "Correct",
+      "lines": [
+        "y=4*x^2+x+C",
+        "y=4*x^2+x+4"
+      ],
+      "full": "Correct",
+      "last": "Correct",
+      "checks": [
+        true,
+        true
+      ],
+      "score": 100.0,
+      "full_ms": [
+        1.0412,
+        0.9634,
+        1.0705
+      ],
+      "last_ms": [
+        0.5232,
+        0.6361,
+        0.5104
+      ]
+    },
+    {
+      "task": 22,
+      "domain": "ode",
+      "pattern": "alternative",
+      "expected": "Correct",
+      "lines": [
+        "y=x*(4*x+1)+C",
+        "C=4",
+        "y=x*(4*x+1)+4"
+      ],
+      "full": "Correct",
+      "last": "Correct",
+      "checks": [
+        true,
+        true,
+        true
+      ],
+      "score": 100.0,
+      "full_ms": [
+        1.5979,
+        1.696,
+        1.5711
+      ],
+      "last_ms": [
+        0.5714,
+        0.5691,
+        0.5653
+      ]
+    },
+    {
+      "task": 22,
+      "domain": "ode",
+      "pattern": "wrong_setup",
+      "expected": "Incorrect",
+      "lines": [
+        "y=5*x^2+x+C",
+        "y=4*x^2+x+4"
+      ],
+      "full": "Incorrect",
+      "last": "Correct",
+      "checks": [
+        false,
+        true
+      ],
+      "score": 50.0,
+      "full_ms": [
+        3.959,
+        3.9237,
+        5.926
+      ],
+      "last_ms": [
+        0.5885,
+        0.5793,
+        1.117
+      ]
+    },
+    {
+      "task": 22,
+      "domain": "ode",
+      "pattern": "wrong_end",
+      "expected": "Incorrect",
+      "lines": [
+        "y=4*x^2+x+C",
+        "y=4*x^2+x+5"
+      ],
+      "full": "Incorrect",
+      "last": "Incorrect",
+      "checks": [
+        true,
+        false
+      ],
+      "score": 50.0,
+      "full_ms": [
+        0.9941,
+        1.094,
+        1.0422
+      ],
+      "last_ms": [
+        0.5936,
+        0.5584,
+        0.6169
+      ]
+    },
+    {
+      "task": 22,
+      "domain": "ode",
+      "pattern": "unfinished",
+      "expected": "Incomplete",
+      "lines": [
+        "y=4*x^2+x+C"
+      ],
+      "full": "Incomplete",
+      "last": "Incomplete",
+      "checks": [
+        true
+      ],
+      "score": 50.0,
+      "full_ms": [
+        0.4498,
+        0.4573,
+        0.4574
+      ],
+      "last_ms": [
+        0.4412,
+        0.4758,
+        0.5926
+      ]
+    },
+    {
+      "task": 22,
+      "domain": "ode",
+      "pattern": "true_prose",
+      "expected": "Correct",
+      "lines": [
+        "The derivative is positive at one.",
+        "y=4*x^2+x+C",
+        "y=4*x^2+x+4"
+      ],
+      "full": "Needs Review",
+      "last": "Correct",
+      "checks": [
+        null,
+        true,
+        true
+      ],
+      "score": null,
+      "full_ms": [
+        1.2315,
+        1.2398,
+        1.2047
+      ],
+      "last_ms": [
+        0.5323,
+        0.5407,
+        0.556
+      ]
+    },
+    {
+      "task": 22,
+      "domain": "ode",
+      "pattern": "mixed",
+      "expected": "Incorrect",
+      "lines": [
+        "The derivative is positive at one.",
+        "y=5*x^2+x+C",
+        "y=4*x^2+x+4"
+      ],
+      "full": "Needs Review",
+      "last": "Correct",
+      "checks": [
+        null,
+        false,
+        true
+      ],
+      "score": null,
+      "full_ms": [
+        3.9194,
+        3.9342,
+        3.9657
+      ],
+      "last_ms": [
+        0.5897,
+        0.524,
+        0.5924
+      ]
+    },
+    {
+      "task": 22,
+      "domain": "ode",
+      "pattern": "domain",
+      "expected": "Incorrect",
+      "lines": [
+        "y=4*x^2+x+4+0/(x-1)",
+        "y=4*x^2+x+4"
+      ],
+      "full": "Correct",
+      "last": "Correct",
+      "checks": [
+        true,
+        true
+      ],
+      "score": 100.0,
+      "full_ms": [
+        1.1578,
+        1.2333,
+        1.4354
+      ],
+      "last_ms": [
+        0.5805,
+        0.5293,
+        0.5817
+      ]
+    },
+    {
+      "task": 23,
+      "domain": "ode",
+      "pattern": "direct",
+      "expected": "Correct",
+      "lines": [
+        "y=5*x^2+x+C",
+        "y=5*x^2+x+5"
+      ],
+      "full": "Correct",
+      "last": "Correct",
+      "checks": [
+        true,
+        true
+      ],
+      "score": 100.0,
+      "full_ms": [
+        1.0564,
+        1.0022,
+        1.4146
+      ],
+      "last_ms": [
+        0.6498,
+        0.7515,
+        0.623
+      ]
+    },
+    {
+      "task": 23,
+      "domain": "ode",
+      "pattern": "alternative",
+      "expected": "Correct",
+      "lines": [
+        "y=x*(5*x+1)+C",
+        "C=5",
+        "y=x*(5*x+1)+5"
+      ],
+      "full": "Correct",
+      "last": "Correct",
+      "checks": [
+        true,
+        true,
+        true
+      ],
+      "score": 100.0,
+      "full_ms": [
+        1.5973,
+        1.5804,
+        2.5892
+      ],
+      "last_ms": [
+        0.582,
+        0.5712,
+        0.6029
+      ]
+    },
+    {
+      "task": 23,
+      "domain": "ode",
+      "pattern": "wrong_setup",
+      "expected": "Incorrect",
+      "lines": [
+        "y=6*x^2+x+C",
+        "y=5*x^2+x+5"
+      ],
+      "full": "Incorrect",
+      "last": "Correct",
+      "checks": [
+        false,
+        true
+      ],
+      "score": 50.0,
+      "full_ms": [
+        3.864,
+        4.0353,
+        5.7505
+      ],
+      "last_ms": [
+        0.5838,
+        0.5329,
+        0.7487
+      ]
+    },
+    {
+      "task": 23,
+      "domain": "ode",
+      "pattern": "wrong_end",
+      "expected": "Incorrect",
+      "lines": [
+        "y=5*x^2+x+C",
+        "y=5*x^2+x+6"
+      ],
+      "full": "Incorrect",
+      "last": "Incorrect",
+      "checks": [
+        true,
+        false
+      ],
+      "score": 50.0,
+      "full_ms": [
+        1.0458,
+        1.219,
+        1.0311
+      ],
+      "last_ms": [
+        0.5666,
+        0.5448,
+        0.8729
+      ]
+    },
+    {
+      "task": 23,
+      "domain": "ode",
+      "pattern": "unfinished",
+      "expected": "Incomplete",
+      "lines": [
+        "y=5*x^2+x+C"
+      ],
+      "full": "Incomplete",
+      "last": "Incomplete",
+      "checks": [
+        true
+      ],
+      "score": 50.0,
+      "full_ms": [
+        0.4684,
+        0.5439,
+        0.525
+      ],
+      "last_ms": [
+        0.449,
+        0.5131,
+        0.4633
+      ]
+    },
+    {
+      "task": 23,
+      "domain": "ode",
+      "pattern": "true_prose",
+      "expected": "Correct",
+      "lines": [
+        "The derivative is positive at one.",
+        "y=5*x^2+x+C",
+        "y=5*x^2+x+5"
+      ],
+      "full": "Needs Review",
+      "last": "Correct",
+      "checks": [
+        null,
+        true,
+        true
+      ],
+      "score": null,
+      "full_ms": [
+        1.2303,
+        1.2357,
+        1.8798
+      ],
+      "last_ms": [
+        0.514,
+        0.7132,
+        0.5181
+      ]
+    },
+    {
+      "task": 23,
+      "domain": "ode",
+      "pattern": "mixed",
+      "expected": "Incorrect",
+      "lines": [
+        "The derivative is positive at one.",
+        "y=6*x^2+x+C",
+        "y=5*x^2+x+5"
+      ],
+      "full": "Needs Review",
+      "last": "Correct",
+      "checks": [
+        null,
+        false,
+        true
+      ],
+      "score": null,
+      "full_ms": [
+        4.1001,
+        4.1604,
+        8.0381
+      ],
+      "last_ms": [
+        0.5616,
+        0.5813,
+        1.1038
+      ]
+    },
+    {
+      "task": 23,
+      "domain": "ode",
+      "pattern": "domain",
+      "expected": "Incorrect",
+      "lines": [
+        "y=5*x^2+x+5+0/(x-1)",
+        "y=5*x^2+x+5"
+      ],
+      "full": "Correct",
+      "last": "Correct",
+      "checks": [
+        true,
+        true
+      ],
+      "score": 100.0,
+      "full_ms": [
+        1.1767,
+        1.5612,
+        1.2053
+      ],
+      "last_ms": [
+        0.7375,
+        0.6263,
+        0.7452
+      ]
+    },
+    {
+      "task": 24,
+      "domain": "ode",
+      "pattern": "direct",
+      "expected": "Correct",
+      "lines": [
+        "y=6*x^2+x+C",
+        "y=6*x^2+x+6"
+      ],
+      "full": "Correct",
+      "last": "Correct",
+      "checks": [
+        true,
+        true
+      ],
+      "score": 100.0,
+      "full_ms": [
+        1.1567,
+        1.1689,
+        1.7355
+      ],
+      "last_ms": [
+        0.5248,
+        0.8965,
+        1.32
+      ]
+    },
+    {
+      "task": 24,
+      "domain": "ode",
+      "pattern": "alternative",
+      "expected": "Correct",
+      "lines": [
+        "y=x*(6*x+1)+C",
+        "C=6",
+        "y=x*(6*x+1)+6"
+      ],
+      "full": "Correct",
+      "last": "Correct",
+      "checks": [
+        true,
+        true,
+        true
+      ],
+      "score": 100.0,
+      "full_ms": [
+        1.4726,
+        2.0268,
+        1.637
+      ],
+      "last_ms": [
+        0.5533,
+        0.5832,
+        0.7377
+      ]
+    },
+    {
+      "task": 24,
+      "domain": "ode",
+      "pattern": "wrong_setup",
+      "expected": "Incorrect",
+      "lines": [
+        "y=7*x^2+x+C",
+        "y=6*x^2+x+6"
+      ],
+      "full": "Incorrect",
+      "last": "Correct",
+      "checks": [
+        false,
+        true
+      ],
+      "score": 50.0,
+      "full_ms": [
+        3.7427,
+        3.8521,
+        4.2107
+      ],
+      "last_ms": [
+        0.5678,
+        0.5605,
+        0.6222
+      ]
+    },
+    {
+      "task": 24,
+      "domain": "ode",
+      "pattern": "wrong_end",
+      "expected": "Incorrect",
+      "lines": [
+        "y=6*x^2+x+C",
+        "y=6*x^2+x+7"
+      ],
+      "full": "Incorrect",
+      "last": "Incorrect",
+      "checks": [
+        true,
+        false
+      ],
+      "score": 50.0,
+      "full_ms": [
+        0.999,
+        1.1145,
+        0.9949
+      ],
+      "last_ms": [
+        0.6052,
+        0.6762,
+        0.5833
+      ]
+    },
+    {
+      "task": 24,
+      "domain": "ode",
+      "pattern": "unfinished",
+      "expected": "Incomplete",
+      "lines": [
+        "y=6*x^2+x+C"
+      ],
+      "full": "Incomplete",
+      "last": "Incomplete",
+      "checks": [
+        true
+      ],
+      "score": 50.0,
+      "full_ms": [
+        0.4641,
+        0.4739,
+        0.4848
+      ],
+      "last_ms": [
+        0.4519,
+        0.4853,
+        0.4767
+      ]
+    },
+    {
+      "task": 24,
+      "domain": "ode",
+      "pattern": "true_prose",
+      "expected": "Correct",
+      "lines": [
+        "The derivative is positive at one.",
+        "y=6*x^2+x+C",
+        "y=6*x^2+x+6"
+      ],
+      "full": "Needs Review",
+      "last": "Correct",
+      "checks": [
+        null,
+        true,
+        true
+      ],
+      "score": null,
+      "full_ms": [
+        1.246,
+        1.4167,
+        1.2608
+      ],
+      "last_ms": [
+        0.5037,
+        0.7993,
+        0.5215
+      ]
+    },
+    {
+      "task": 24,
+      "domain": "ode",
+      "pattern": "mixed",
+      "expected": "Incorrect",
+      "lines": [
+        "The derivative is positive at one.",
+        "y=7*x^2+x+C",
+        "y=6*x^2+x+6"
+      ],
+      "full": "Needs Review",
+      "last": "Correct",
+      "checks": [
+        null,
+        false,
+        true
+      ],
+      "score": null,
+      "full_ms": [
+        4.1239,
+        4.1478,
+        4.2196
+      ],
+      "last_ms": [
+        0.6699,
+        0.7336,
+        0.6174
+      ]
+    },
+    {
+      "task": 24,
+      "domain": "ode",
+      "pattern": "domain",
+      "expected": "Incorrect",
+      "lines": [
+        "y=6*x^2+x+6+0/(x-1)",
+        "y=6*x^2+x+6"
+      ],
+      "full": "Correct",
+      "last": "Correct",
+      "checks": [
+        true,
+        true
+      ],
+      "score": 100.0,
+      "full_ms": [
+        1.2973,
+        1.2428,
+        1.1891
+      ],
+      "last_ms": [
+        0.6422,
+        0.5368,
+        0.5809
+      ]
+    }
+  ]
+}

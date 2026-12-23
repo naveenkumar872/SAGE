@@ -1,0 +1,98 @@
+﻿{
+  "rows": 529,
+  "student_role": 518,
+  "participants_unverified_accounts": 21,
+  "top_account_attempts": 311,
+  "legacy_missing_verdict": 527,
+  "pooled_mean": 65.12575170891617,
+  "balanced_mean": 61.01008092850629,
+  "step_logs": 582,
+  "missing_expressions": 415,
+  "alignment": {
+    "partial_or_unknown": 420,
+    "no_logs": 19,
+    "exact": 90
+  },
+  "bank": {
+    "automatic": 67,
+    "teacher_review": 16,
+    "missing": 3
+  },
+  "periods": {
+    "other_day": 436,
+    "documented_test_day": 65,
+    "following_day": 17
+  },
+  "views": {
+    "All repeats": {
+      "accounts": 15,
+      "pairs": 55,
+      "first": 44.306319166904366,
+      "later": 58.10839755482613,
+      "change": 13.802078387921762,
+      "higher": 8,
+      "same": 4,
+      "lower": 3
+    },
+    "One retry": {
+      "accounts": 15,
+      "pairs": 55,
+      "first": 44.306319166904366,
+      "later": 54.631090662196655,
+      "change": 10.324771495292287,
+      "higher": 5,
+      "same": 9,
+      "lower": 1
+    },
+    "Matched logs": {
+      "accounts": 9,
+      "pairs": 11,
+      "first": 50.0,
+      "later": 44.44444444444444,
+      "change": -5.555555555555555,
+      "higher": 2,
+      "same": 4,
+      "lower": 3
+    },
+    "Drop top account": {
+      "accounts": 14,
+      "pairs": 29,
+      "first": 43.60878756655742,
+      "later": 56.20108703654622,
+      "change": 12.5922994699888,
+      "higher": 7,
+      "same": 4,
+      "lower": 3
+    },
+    "Outside test window": {
+      "accounts": 6,
+      "pairs": 43,
+      "first": 35.459609661072655,
+      "later": 78.50306551913695,
+      "change": 43.04345585806429,
+      "higher": 6,
+      "same": 0,
+      "lower": 0
+    },
+    "Same day": {
+      "accounts": 14,
+      "pairs": 40,
+      "first": 47.41805369725212,
+      "later": 59.55426163972082,
+      "change": 12.1362079424687,
+      "higher": 7,
+      "same": 4,
+      "lower": 3
+    },
+    "Different days": {
+      "accounts": 2,
+      "pairs": 15,
+      "first": 27.353896103896105,
+      "later": 61.01473922902494,
+      "change": 33.660843125128835,
+      "higher": 2,
+      "same": 0,
+      "lower": 0
+    }
+  }
+}

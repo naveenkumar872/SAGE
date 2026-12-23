@@ -36,6 +36,7 @@ class Question(Base):
     concept_tags = Column(Text, default="[]")
     problem_type = Column(String(50), default="integral")  # e.g., integral, matrix, ode
     validation_strategy = Column(String(50), default="integral")
+    reference_json = Column(Text, nullable=True)
     analysis_confidence = Column(Float, default=0.0)
     hints = Column(Text, default="[]")  # JSON array of hints
     allow_copy_paste = Column(Boolean, default=True)
@@ -56,7 +57,19 @@ class Submission(Base):
     question_id = Column(Integer, ForeignKey("questions.id"), nullable=False)
     steps_json = Column(Text, nullable=False)
     is_correct = Column(Boolean, default=False)
+    verdict = Column(String(24), nullable=True)
     score = Column(Float, default=0.0)
+
+    # Older installations require non-null score and is_correct columns.
+    # Use verdict to distinguish a pending attempt from a graded zero.
+    @property
+    def reported_score(self):
+        return None if self.verdict == "Needs Review" else self.score
+
+    @property
+    def reported_correct(self):
+        return None if self.verdict == "Needs Review" else self.is_correct
+
     time_taken = Column(Integer, default=0)
     submitted_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
     # ── Academic Integrity ──

@@ -1,9 +1,17 @@
-﻿import { useEffect, useRef, useState } from 'react';
-import 'mathlive';
+import ProblemStatement from '../components/ProblemStatement';
+import ReferencePreview from '../components/ReferencePreview';
+import ReviewQueue from '../components/ReviewQueue';
+import ClassMembers from '../components/ClassMembers';
+import ScoreHistory from '../components/ScoreHistory';
+import { useFeedback } from '../feedback';
+import { Icon, Metrics, PageLoading, PageTitle } from '../components/Interface';
+import { useDashboardView } from '../navigation';
+import { Fragment, useEffectEvent, useEffect, useRef, useState } from 'react';
+import '../mathlive';
 import MathKeyboard from '../components/MathKeyboard';
 import {
-  analyzeQuestion, createQuestion, deleteQuestion, downloadTeacherReport,
-  formatNaturalQuestion, getQuestionAnswer, getQuestions, getSyllabusMeta,
+  analyzeQuestion, createQuestion, previewReference, deleteQuestion, downloadTeacherReport,
+  formatNaturalQuestion, getQuestionAnswer, getQuestionBank,
   getTeacherDashboard, parseExpressionImage,
   // Classes + Assignments
   getClasses, createClass, deleteClass,
@@ -39,15 +47,6 @@ const DEFAULT_FORM = {
   concept_tags: [], hints: [''], allow_copy_paste: true,
 };
 
-const TABS = [
-  { key: 'dashboard',   label: 'Dashboard' },
-  { key: 'create',      label: 'Add Question' },
-  { key: 'questions',   label: 'Question Bank' },
-  { key: 'classes',     label: 'Classes' },
-  { key: 'assignments', label: 'Assignments' },
-  { key: 'integrity',   label: 'Integrity Flags' },
-  { key: 'unlocks',     label: 'Unlock Requests' },
-];
 
 /* -- Step Heatmap component ------------------------------------------------ */
 function StepHeatmap({ data }) {
@@ -101,11 +100,17 @@ function StepHeatmap({ data }) {
 }
 
 export default function TeacherDashboard() {
-  const [tab,              setTab]              = useState('dashboard');
+  const { tab, setTab, title, description } = useDashboardView('teacher');
+  const { ask, notify } = useFeedback();
+  const [questionSearch, setQuestionSearch] = useState('');
+  const [assignmentSearch, setAssignmentSearch] = useState('');
+  const [filter, setFilter] = useState('');
   const [dashboard,        setDashboard]        = useState(null);
   const [questions,        setQuestions]        = useState([]);
   const [loading,          setLoading]          = useState(true);
   const [form,             setForm]             = useState(DEFAULT_FORM);
+  const [preview, setPreview] = useState(null);
+  const reference = preview?.form === form ? preview.data : null;
   const [analysis,         setAnalysis]         = useState(null);
   const [analyzing,        setAnalyzing]        = useState(false);
   const [formError,        setFormError]        = useState('');
@@ -122,12 +127,13 @@ export default function TeacherDashboard() {
   const imageInputRef = useRef(null);
   const mathFieldRef  = useRef(null);
 
-  // â”€â”€ Classes & Assignments state â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+
   const [classes,          setClasses]          = useState([]);
   const [classLoading,     setClassLoading]     = useState(false);
   const [newClassName,     setNewClassName]     = useState('');
   const [classError,       setClassError]       = useState('');
   const [classSuccess,     setClassSuccess]     = useState('');
+  const [openClassId,      setOpenClassId]      = useState(null);
 
   const [assignments,      setAssignments]      = useState([]);
   const [assignLoading,    setAssignLoading]    = useState(false);
@@ -143,6 +149,9 @@ export default function TeacherDashboard() {
   const [flagged,        setFlagged]        = useState([]);
   const [flagLoading,    setFlagLoading]    = useState(false);
 
+  // ── Class filter state (dashboard tab) ───────────────────────────────────
+  const [filterClassId,  setFilterClassId]  = useState('');  // '' = all classes
+
   // ── Unlock requests state ─────────────────────────────────────────────────
   const [unlockReqs,     setUnlockReqs]     = useState([]);
   const [unlockLoading,  setUnlockLoading]  = useState(false);
@@ -156,12 +165,12 @@ export default function TeacherDashboard() {
   const [studentProfiles,  setStudentProfiles]  = useState({}); // { [student_id]: data | 'loading' }
   const [openProfileId,    setOpenProfileId]    = useState(null);
 
-  /* â”€â”€ Sync math-field â†’ form â”€â”€ */
+
   useEffect(() => {
     const mf = mathFieldRef.current; if (!mf) return;
     if (mf.getValue('latex') !== form.problem_expr)
       mf.setValue(form.problem_expr, { suppressChangeNotifications: true });
-  }, [form.problem_expr]);
+  }, [form.problem_expr, tab, loading]);
 
   useEffect(() => {
     const mf = mathFieldRef.current; if (!mf) return;
@@ -171,60 +180,63 @@ export default function TeacherDashboard() {
     };
     mf.addEventListener('input', onInput);
     return () => mf.removeEventListener('input', onInput);
-  }, []);
+  }, [tab, loading]);
 
   const handleInsertSymbol = (latex) => {
     const mf = mathFieldRef.current;
     if (mf) { mf.insert(latex); setForm(c => ({ ...c, problem_expr: mf.getValue('latex') })); }
   };
 
-  /* â”€â”€ Load data â”€â”€ */
-  useEffect(() => { loadData(); }, []);
+
+  const refreshData = useEffectEvent(() => loadData());
+  useEffect(() => { refreshData(); }, []);
 
   const loadData = async () => {
     setLoading(true);
     try {
-      const [dash, qs] = await Promise.all([getTeacherDashboard(), getQuestions()]);
-      setDashboard(dash); setQuestions(qs.questions || qs);
-    } catch (err) { console.error(err); }
+      await Promise.all([
+        getTeacherDashboard(filterClassId).then(setDashboard).catch(err => { setDashboard(null); notify(err.message); }),
+        getQuestionBank().then(setQuestions),
+      ]);
+    } catch (err) { notify(err.message); }
     finally { setLoading(false); }
   };
 
-  // Load classes whenever the classes tab is active
-  useEffect(() => {
-    if (tab === 'classes' || tab === 'assignments') loadClasses();
+  const refreshTab = useEffectEvent(() => {
+    if (['dashboard','classes','assignments'].includes(tab)) loadClasses();
     if (tab === 'assignments') loadAssignments();
     if (tab === 'integrity')   loadFlagged();
     if (tab === 'unlocks')     loadUnlockReqs();
-  }, [tab]);
+  });
+  useEffect(() => { refreshTab(); }, [tab]);
 
   const loadClasses = async () => {
     setClassLoading(true);
     try { const data = await getClasses(); setClasses(data.classes || []); }
-    catch (err) { console.error(err); }
+    catch (err) { notify(err.message); }
     finally { setClassLoading(false); }
   };
 
-  const loadAssignments = async (cid) => {
+  const loadAssignments = async (cid = selectedClassId) => {
     setAssignLoading(true);
     try {
-      const data = await getAssignments(cid || selectedClassId || undefined);
+      const data = await getAssignments(cid || undefined);
       setAssignments(data.assignments || []);
-    } catch (err) { console.error(err); }
+    } catch (err) { notify(err.message); }
     finally { setAssignLoading(false); }
   };
 
   const loadFlagged = async () => {
     setFlagLoading(true);
     try { const data = await getFlaggedSubmissions(); setFlagged(data.flagged || []); }
-    catch (err) { console.error(err); }
+    catch (err) { notify(err.message); }
     finally { setFlagLoading(false); }
   };
 
   const loadUnlockReqs = async () => {
     setUnlockLoading(true);
     try { const data = await getUnlockRequests(); setUnlockReqs(data.requests || []); }
-    catch (err) { console.error(err); }
+    catch (err) { notify(err.message); }
     finally { setUnlockLoading(false); }
   };
 
@@ -233,7 +245,7 @@ export default function TeacherDashboard() {
     try {
       await decideUnlockRequest(reqId, action);
       await loadUnlockReqs();
-    } catch (err) { alert(err.message); }
+    } catch (err) { notify(err.message); }
     finally { setDecidingId(null); }
   };
 
@@ -249,6 +261,7 @@ export default function TeacherDashboard() {
       const data = await getQuestionStepAnalysis(qid);
       setStepAnalysis(prev => ({ ...prev, [qid]: data }));
     } catch (err) {
+      notify(err.message);
       setStepAnalysis(prev => ({ ...prev, [qid]: null }));
     }
   };
@@ -262,11 +275,12 @@ export default function TeacherDashboard() {
       const data = await getStudentErrorProfileTeacher(sid);
       setStudentProfiles(prev => ({ ...prev, [sid]: data }));
     } catch (err) {
+      notify(err.message);
       setStudentProfiles(prev => ({ ...prev, [sid]: null }));
     }
   };
 
-  // â”€â”€ Class handlers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+
   const handleCreateClass = async (e) => {
     e.preventDefault();
     setClassError(''); setClassSuccess('');
@@ -280,15 +294,26 @@ export default function TeacherDashboard() {
   };
 
   const handleDeleteClass = async (id) => {
-    if (!confirm('Delete this class and all its assignments?')) return;
-    try { await deleteClass(id); loadClasses(); }
-    catch (err) { alert(err.message); }
+    if (!await ask('Delete this class and all its assignments?')) return;
+    try {
+      await deleteClass(id);
+      if (openClassId === id) setOpenClassId(null);
+      if (String(id) === selectedClassId) setSelectedClassId('');
+      if (String(id) === aForm.class_id) setAForm(current => ({ ...current, class_id: '' }));
+      if (String(id) === filterClassId) {
+        setFilterClassId('');
+        setDashboard(await getTeacherDashboard());
+      }
+      loadClasses();
+    }
+    catch (err) { notify(err.message); }
   };
 
-  // â”€â”€ Assignment handlers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+
   const handleCreateAssignment = async (e) => {
     e.preventDefault();
     setAssignError(''); setAssignSuccess('');
+    if (aForm.start_date && aForm.due_date && aForm.start_date >= aForm.due_date) { setAssignError('The due date must be after the start date.'); return; }
     if (!aForm.title.trim())    { setAssignError('Enter a title.'); return; }
     if (!aForm.class_id)        { setAssignError('Select a class.'); return; }
     if (!aForm.question_ids.length) { setAssignError('Select at least one question.'); return; }
@@ -309,9 +334,9 @@ export default function TeacherDashboard() {
   };
 
   const handleDeleteAssignment = async (id) => {
-    if (!confirm('Delete this assignment?')) return;
+    if (!await ask('Delete this assignment?')) return;
     try { await deleteAssignment(id); loadAssignments(); }
-    catch (err) { alert(err.message); }
+    catch (err) { notify(err.message); }
   };
 
   const toggleQuestionId = (qid) => {
@@ -323,23 +348,23 @@ export default function TeacherDashboard() {
     }));
   };
 
-  /* â”€â”€ Auto-analyze â”€â”€ */
+
   useEffect(() => {
     if (form.title.trim().length < 4 || form.problem_expr.trim().length < 3) { setAnalysis(null); return; }
     const t = setTimeout(runAnalysis, 350);
     return () => clearTimeout(t);
   }, [form.title, form.problem_expr, form.topic]);
 
-  const runAnalysis = async () => {
+  const runAnalysis = useEffectEvent(async () => {
     setAnalyzing(true);
     try { const r = await analyzeQuestion(form); setAnalysis(r.analysis); }
     catch (err) { console.error(err); }
     finally { setAnalyzing(false); }
-  };
+  });
 
   const updateField = (field, value) => setForm(c => ({ ...c, [field]: value }));
 
-  /* â”€â”€ Builder helpers â”€â”€ */
+
   const syncBuilder = (items) => {
     const expr = items.map(i => i.value).join(' ').replace(/\s+/g, ' ').trim();
     setBuilderItems(items);
@@ -370,7 +395,7 @@ export default function TeacherDashboard() {
     if (block) addBuilderBlock(block);
   };
 
-  /* â”€â”€ Image â”€â”€ */
+
   const handleImageUpload = (e) => {
     const file = e.target.files?.[0]; if (!file) return;
     const reader = new FileReader();
@@ -395,38 +420,55 @@ export default function TeacherDashboard() {
     finally { setImageParseLoading(false); }
   };
 
-  /* â”€â”€ Natural language â”€â”€ */
+
   const handleFormatNatural = async () => {
     if (!naturalQuestion.trim()) { setFormError('Enter a question first.'); return; }
     setFormattingNatural(true); setFormError(''); setFormSuccess('');
     try {
       const result = await formatNaturalQuestion(naturalQuestion.trim());
       const f = result.fields || {};
-      setForm(c => ({
-        ...c,
-        title: f.title || c.title, problem_expr: f.problem_expr || naturalQuestion,
-        difficulty: f.difficulty || c.difficulty, topic: f.topic || c.topic,
-        subject: f.subject || c.subject, unit_name: f.unit_name || c.unit_name,
-        problem_type: f.problem_type || c.problem_type,
-        concept_tags: Array.isArray(f.concept_tags) ? f.concept_tags : c.concept_tags,
-        hints: Array.isArray(f.hints) && f.hints.length ? f.hints : c.hints,
-      }));
+      const formatted = {
+        ...form,
+        title: f.title || form.title, problem_expr: f.problem_expr || naturalQuestion,
+        difficulty: f.difficulty || form.difficulty, topic: f.topic || form.topic,
+        subject: f.subject || form.subject, unit_name: f.unit_name || form.unit_name,
+        problem_type: f.problem_type || form.problem_type,
+        concept_tags: Array.isArray(f.concept_tags) ? f.concept_tags : form.concept_tags,
+        hints: Array.isArray(f.hints) && f.hints.length ? f.hints : form.hints,
+      };
+      setForm(formatted);
+      setPreview(result.tool_result ? { form: formatted, data: result.tool_result } : null);
       setBuilderItems([]);
-      setFormSuccess(result.source === 'ai' ? 'Fields formatted by AI.' : 'Fields formatted locally.');
+      setFormSuccess(result.tool_result ? 'SymPy checked the calculation. Review the question and solution below.'
+        : result.source === 'ai' ? 'Fields formatted by AI.' : 'Fields formatted locally.');
     } catch (err) { setFormError(err.message); }
     finally { setFormattingNatural(false); }
   };
 
-  /* â”€â”€ Create question â”€â”€ */
+
   const handleCreate = async (e) => {
     e.preventDefault(); setFormError(''); setFormSuccess(''); setSubmitting(true);
     try {
-      await createQuestion({
+      const payload = {
         ...form,
         difficulty: form.difficulty || undefined, topic: form.topic || undefined,
         subject: form.subject || undefined, unit_name: form.unit_name || undefined,
         hints: form.hints.filter(h => h.trim()),
-      });
+      };
+      if (!payload.problem_expr.trim()) throw new Error('Enter a question expression first.');
+      if (!reference) {
+        const data = await previewReference(payload);
+        setPreview({ form, data });
+        return;
+      }
+      if (reference.status !== 'verified') {
+        const inputs = new FormData(e.currentTarget);
+        payload.teacher_answer = inputs.get('teacherAnswer');
+        payload.teacher_steps = inputs.get('teacherSteps').split(/\r?\n/);
+        payload.confirm_manual = inputs.has('confirmManual');
+      }
+      await createQuestion(payload);
+      setPreview(null);
       setFormSuccess('Question created successfully.');
       setForm(DEFAULT_FORM); setAnalysis(null); setBuilderItems([]); setNaturalQuestion('');
       await loadData();
@@ -434,14 +476,14 @@ export default function TeacherDashboard() {
     finally { setSubmitting(false); }
   };
 
-  /* â”€â”€ Delete question â”€â”€ */
+
   const handleDelete = async (qid) => {
-    if (!confirm('Delete this question?')) return;
+    if (!await ask('Delete this question?')) return;
     try { await deleteQuestion(qid); await loadData(); }
     catch (err) { console.error(err); }
   };
 
-  /* â”€â”€ Reveal answer â”€â”€ */
+
   const handleReveal = async (qid) => {
     if (revealedAnswers[qid]) {
       setRevealedAnswers(p => { const n = { ...p }; delete n[qid]; return n; }); return;
@@ -454,81 +496,68 @@ export default function TeacherDashboard() {
     finally { setLoadingAnswer(null); }
   };
 
-  if (loading) return (
-    <div className="page"><div className="container">
-      <div className="solve-loading"><div className="solve-spinner" /></div>
-    </div></div>
-  );
+  if (loading) return <PageLoading/>;
 
+  const findQuestions = query => questions.filter(q => [q.id, q.title, q.topic, q.subject, q.problem_expr]
+    .some(value => String(value ?? '').toLowerCase().includes(query.trim().toLowerCase())));
+  const filtered = dashboard?.student_stats.filter(s => s.username.toLowerCase().includes(filter.trim().toLowerCase()));
   const ov = dashboard?.overview || {};
 
   return (
-    <div className="page" style={{ padding: '28px 0 64px' }}>
+    <div className="page">
       <div className="container">
 
-        {/* â”€â”€ Page header â”€â”€ */}
-        <div className="dash-page-header" style={{ marginBottom: 20 }}>
-          <div>
-            <span className="section-label">Teacher</span>
-            <h1 style={{ marginTop: 4 }}>Dashboard</h1>
-          </div>
-          <button
-            className="btn btn-outline btn-sm"
-            onClick={async () => { try { await downloadTeacherReport(); } catch { alert('Download failed.'); } }}
-          >
-            Export CSV Report
-          </button>
-        </div>
 
-        {/* â”€â”€ Stats strip â”€â”€ */}
-        <div className="dash-stats-strip" style={{ marginBottom: 20 }}>
-          <div className="dash-stat">
-            <span className="dash-stat-value">{ov.total_questions || 0}</span>
-            <span className="dash-stat-label">Questions</span>
-          </div>
-          <div className="dash-stat-div" />
-          <div className="dash-stat">
-            <span className="dash-stat-value">{ov.total_submissions || 0}</span>
-            <span className="dash-stat-label">Submissions</span>
-          </div>
-          <div className="dash-stat-div" />
-          <div className="dash-stat">
-            <span className="dash-stat-value" style={{ color: 'var(--color-success)' }}>{ov.total_correct || 0}</span>
-            <span className="dash-stat-label">Correct</span>
-          </div>
-          <div className="dash-stat-div" />
-          <div className="dash-stat">
-            <span className="dash-stat-value" style={{ color: 'var(--teal-600)' }}>{ov.overall_accuracy || 0}%</span>
-            <span className="dash-stat-label">Accuracy</span>
-          </div>
-        </div>
+        <PageTitle section="Teaching" title={title} description={description}>
+          {tab === 'dashboard' && <>
+            {classes.length > 0 && <select className="topic-filter" aria-label="Filter by class" value={filterClassId} onChange={async e => {
+              const id = e.target.value;
+              setLoading(true);
+              try { setDashboard(await getTeacherDashboard(id)); setFilterClassId(id); }
+              catch (error) { notify(error.message); }
+              finally { setLoading(false); }
+            }}><option value="">All classes</option>{classes.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select>}
+            <button className="btn btn-outline" onClick={async () => { try { await downloadTeacherReport(); } catch { notify("Report download failed."); } }}><Icon name="save"/>Export CSV report</button>
+            <button className="btn btn-primary" onClick={() => setTab("assignments")}>Manage assignments<Icon name="arrow"/></button>
+          </>}
+          {tab === "integrity" && <button className="btn btn-outline" onClick={loadFlagged}>Refresh</button>}
+          {tab === "unlocks" && <>
+            <span className="badge badge-navy">{unlockReqs.filter(r => r.status === "pending").length} pending</span>
+            <button className="btn btn-outline" onClick={loadUnlockReqs}>Refresh</button>
+          </>}
+          {tab === "questions" && <button className="btn btn-primary" onClick={() => setTab("create")}><Icon name="create"/>Add question</button>}
+        </PageTitle>
+        {tab === "dashboard" && dashboard && <Metrics items={[
+          ["bank","Questions",ov.total_questions],["assignments","Submissions",ov.total_submissions],
+          ["tick","Correct",ov.total_correct],["target","Accuracy",ov.overall_accuracy + "%"],
+        ]}/>}
 
-        {/* â”€â”€ Tab bar â”€â”€ */}
-        <div className="tchr-tabs">
-          {TABS.map(t => (
-            <button
-              key={t.key}
-              className={`tchr-tab${tab === t.key ? ' active' : ''}`}
-              onClick={() => setTab(t.key)}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
-
-        {/* â•â•â•â•â•â•â•â•â•â•â•â• TAB: DASHBOARD â•â•â•â•â•â•â•â•â•â•â•â• */}
+        {tab === 'dashboard' && !dashboard && (
+          <div className="q-empty" role="alert">
+            <h2>Class performance could not be loaded</h2>
+            <button className="btn btn-outline" onClick={loadData}>Try again</button>
+          </div>
+        )}
+        {tab === 'dashboard' && dashboard && (
+          <ReviewQueue onGraded={loadData}/>
+        )}
         {tab === 'dashboard' && dashboard && (
           <div className="tchr-dash-layout">
+            <ScoreHistory teacher attempts={dashboard.recent_submissions}/>
             <main className="solve-panel">
               <div className="solve-panel-header">
                 <span className="solve-panel-title">Student Performance</span>
-                <span className="solve-panel-meta">{dashboard.student_stats.length} students</span>
+                <input type="search" className="table-filter" value={filter} aria-label="Filter students" placeholder="Filter students…" onChange={e => setFilter(e.target.value)} />
               </div>
               <div style={{ overflowX: 'auto' }}>
                 {dashboard.student_stats.length === 0 ? (
-                  <div className="dash-empty"><p>No student activity yet.</p></div>
-                ) : (
-                  <table className="data-table">
+                  <div className="dash-empty">
+                    <h3>No submissions yet</h3>
+                    <p>Create a class and share its join code with students to get started.</p>
+                    <button className="btn btn-primary btn-sm" onClick={() => setTab("classes")}>Manage classes</button>
+                  </div>
+                ) : !filtered.length ? <div className="dash-empty" role="status">No matches. Try another search.</div> : (
+                  <table className="data-table adaptive-table">
                     <thead>
                       <tr>
                         <th>Student</th>
@@ -540,22 +569,22 @@ export default function TeacherDashboard() {
                       </tr>
                     </thead>
                     <tbody>
-                      {dashboard.student_stats.map(s => (
-                        <>
-                          <tr key={s.id} style={{ cursor: 'pointer' }} onClick={() => handleToggleProfile(s.id)}>
-                            <td style={{ fontWeight: 600, color: 'var(--ink-900)' }}>
+                      {filtered.map(s => (
+                        <Fragment key={s.id}>
+                          <tr style={{ cursor: 'pointer' }} onClick={() => handleToggleProfile(s.id)}>
+                            <td data-label="Student" style={{ fontWeight: 600, color: 'var(--ink-900)' }}>
                               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                                 <span style={{ color: 'var(--ink-300)', fontSize: '0.72rem' }}>
                                   {openProfileId === s.id ? '▲' : '▼'}
                                 </span>
-                                {s.username}
+                                <button className="row-name" aria-expanded={openProfileId === s.id}>{s.username}</button>
                               </div>
                             </td>
-                            <td style={{ fontFamily: 'var(--font-mono)', fontSize: '0.88rem' }}>{s.total_submissions}</td>
-                            <td style={{ color: 'var(--color-success)', fontWeight: 700 }}>{s.correct_submissions}</td>
-                            <td style={{ fontWeight: 700 }}>{s.accuracy}%</td>
-                            <td style={{ color: 'var(--teal-600)', fontWeight: 700 }}>{s.avg_score}</td>
-                            <td style={{ fontFamily: 'var(--font-mono)', fontSize: '0.88rem', color: 'var(--ink-400)' }}>
+                            <td data-label="Submissions" style={{ fontFamily: 'var(--font-mono)', fontSize: '0.88rem' }}>{s.total_submissions}</td>
+                            <td data-label="Correct" style={{ color: 'var(--color-success)', fontWeight: 700 }}>{s.correct_submissions}</td>
+                            <td data-label="Accuracy" style={{ fontWeight: 700 }}><meter min="0" max="100" value={s.accuracy} aria-label="Accuracy"/> {s.accuracy}%</td>
+                            <td data-label="Avg Score" style={{ color: 'var(--color-primary)', fontWeight: 700 }}>{s.avg_score}</td>
+                            <td data-label="Avg Attempts" style={{ fontFamily: 'var(--font-mono)', fontSize: '0.88rem', color: 'var(--ink-400)' }}>
                               {s.avg_attempts ?? '—'}×
                             </td>
                           </tr>
@@ -599,7 +628,7 @@ export default function TeacherDashboard() {
                               </td>
                             </tr>
                           )}
-                        </>
+                        </Fragment>
                       ))}
                     </tbody>
                   </table>
@@ -614,20 +643,25 @@ export default function TeacherDashboard() {
                   <span className="solve-panel-meta">{dashboard.recent_submissions.length}</span>
                 </div>
                 <div className="dash-recent-list">
+                  {!dashboard.recent_submissions.length && (
+                    <div className="dash-empty">
+                      <p>Student scores will appear here after the first submission.</p>
+                    </div>
+                  )}
                   {dashboard.recent_submissions.slice(0, 15).map(s => (
                     <div key={s.id} className="dash-sub-card">
                       <div className="dash-sub-top">
                         <span className="dash-sub-title">{s.student}</span>
-                        <span className="dash-sub-score" style={{ color: s.score >= 60 ? 'var(--color-success)' : 'var(--color-danger)' }}>
-                          {Math.round(s.score)}%
+                        <span className="dash-sub-score" style={{ color: s.score == null ? 'var(--color-warning)' : s.score >= 60 ? 'var(--color-success)' : 'var(--color-danger)' }}>
+                          {s.score == null ? 'Pending' : Math.round(s.score) + '%'}
                         </span>
                       </div>
                       <p style={{ fontSize: '0.78rem', color: 'var(--ink-400)', margin: '0 0 6px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {s.question}
                       </p>
-                      <div className="dash-sub-bar">
+                      {s.score != null && <div className="dash-sub-bar">
                         <div className="dash-sub-bar-fill" style={{ width: `${s.score}%`, background: s.score >= 60 ? 'var(--color-success)' : 'var(--color-danger)' }} />
-                      </div>
+                      </div>}
                     </div>
                   ))}
                 </div>
@@ -636,7 +670,7 @@ export default function TeacherDashboard() {
           </div>
         )}
 
-        {/* â•â•â•â•â•â•â•â•â•â•â•â• TAB: CREATE â•â•â•â•â•â•â•â•â•â•â•â• */}
+        {/* CREATE */}
         {tab === 'create' && (
           <div className="tchr-create-layout">
 
@@ -647,13 +681,13 @@ export default function TeacherDashboard() {
               </div>
               <div style={{ padding: 24 }}>
                 <form onSubmit={handleCreate}>
-                  {formError   && <div className="auth-error" style={{ marginBottom: 16 }}>{formError}</div>}
-                  {formSuccess && <div className="tchr-success">{formSuccess}</div>}
+                  {formError   && <div role="alert" className="auth-error" style={{ marginBottom: 16 }}>{formError}</div>}
+                  {formSuccess && <div role="status" className="tchr-success">{formSuccess}</div>}
 
                   {/* Natural language */}
                   <div className="form-group">
-                    <label>Natural Language Input</label>
-                    <textarea
+                    <label htmlFor="field-natural-language-input">Natural Language Input</label>
+                    <textarea id="field-natural-language-input"
                       value={naturalQuestion}
                       onChange={e => setNaturalQuestion(e.target.value)}
                       placeholder="e.g. A coin is tossed once. What is the probability of getting heads?"
@@ -671,8 +705,8 @@ export default function TeacherDashboard() {
 
                   {/* Title */}
                   <div className="form-group">
-                    <label>Title</label>
-                    <input value={form.title} onChange={e => updateField('title', e.target.value)} placeholder="Question title" required />
+                    <label htmlFor="field-title">Title</label>
+                    <input id="field-title" value={form.title} onChange={e => updateField('title', e.target.value)} placeholder="Question title" required />
                   </div>
 
                   {/* Drag & drop builder */}
@@ -701,14 +735,14 @@ export default function TeacherDashboard() {
                         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                           {builderItems.map(item => (
                             <button key={item.uid} type="button" className="tchr-active-token" onClick={() => removeBuilderItem(item.uid)}>
-                              {item.label} Ã—
+                              {item.label} ×
                             </button>
                           ))}
                         </div>
                       )}
                     </div>
                     <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
-                      <input value={customToken} onChange={e => setCustomToken(e.target.value)} placeholder="Custom tokenâ€¦" style={{ flex: 1 }} />
+                      <input aria-label="Custom expression token" value={customToken} onChange={e => setCustomToken(e.target.value)} placeholder="Custom token…" style={{ flex: 1 }} />
                       <button type="button" className="btn btn-outline btn-sm" onClick={addCustomToken}>Add</button>
                       <button type="button" className="btn btn-ghost btn-sm" onClick={() => { setBuilderItems([]); updateField('problem_expr', ''); }}>Clear</button>
                     </div>
@@ -718,6 +752,7 @@ export default function TeacherDashboard() {
                   <div className="form-group">
                     <label>Expression (SymPy compatible)</label>
                     <math-field
+                      aria-label="Question expression"
                       ref={mathFieldRef}
                       style={{
                         width: '100%', display: 'block',
@@ -726,8 +761,8 @@ export default function TeacherDashboard() {
                         borderRadius: 'var(--radius-md)',
                         padding: '10px 14px', fontSize: '1.05rem',
                         color: 'var(--ink-900)', minHeight: 56,
-                        '--caret-color': 'var(--teal-600)',
-                        '--selection-background-color': 'rgba(26,127,100,0.15)',
+                        '--caret-color': 'var(--color-primary)',
+                        '--selection-background-color': '#dbeafe',
                       }}
                     />
                     <div style={{ marginTop: 10, border: '1px solid var(--border-light)', borderRadius: 'var(--radius-md)', overflow: 'hidden' }}>
@@ -739,7 +774,7 @@ export default function TeacherDashboard() {
                   <div className="form-group">
                     <label>Expression Image (optional)</label>
                     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                      <input ref={imageInputRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handleImageUpload} />
+                      <input ref={imageInputRef} type="file" aria-label="Expression image" accept="image/*" style={{ display: 'none' }} onChange={handleImageUpload} />
                       <button type="button" className="btn btn-outline btn-sm" onClick={() => imageInputRef.current?.click()}>Upload Image</button>
                       {form.problem_image && (
                         <>
@@ -758,12 +793,12 @@ export default function TeacherDashboard() {
                   {/* Topic + Difficulty */}
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
                     <div className="form-group">
-                      <label>Topic</label>
-                      <input value={form.topic} onChange={e => updateField('topic', e.target.value)} placeholder="Auto-detected" />
+                      <label htmlFor="field-topic">Topic</label>
+                      <input id="field-topic" value={form.topic} onChange={e => updateField('topic', e.target.value)} placeholder="Auto-detected" />
                     </div>
                     <div className="form-group">
-                      <label>Difficulty</label>
-                      <select value={form.difficulty} onChange={e => updateField('difficulty', e.target.value)}>
+                      <label htmlFor="field-difficulty">Difficulty</label>
+                      <select id="field-difficulty" value={form.difficulty} onChange={e => updateField('difficulty', e.target.value)}>
                         <option value="">Auto (AI)</option>
                         <option value="easy">Easy</option>
                         <option value="medium">Medium</option>
@@ -772,8 +807,24 @@ export default function TeacherDashboard() {
                     </div>
                   </div>
 
+                  <div className="form-group">
+                    <label htmlFor="question-domain">Solution method</label>
+                    <select id="question-domain" value={form.problem_type} onChange={e => updateField('problem_type', e.target.value)}>
+                      <option value="">Auto-detect</option>
+                      {['stats','algebra','integral','ode','matrix','transform','manual'].includes(form.problem_type) || !form.problem_type
+                        ? null : <option value={form.problem_type}>{form.problem_type}</option>}
+                      <option value="stats">Probability or mean</option>
+                      <option value="algebra">Equation in x</option>
+                      <option value="integral">Integral</option>
+                      <option value="ode">Differential equation</option>
+                      <option value="matrix">Matrix</option>
+                      <option value="transform">Transform</option>
+                      <option value="manual">Teacher grading</option>
+                    </select>
+                  </div>
+                  {reference && <ReferencePreview reference={reference}/>}
                   <button type="submit" className="btn btn-primary" style={{ width: '100%', justifyContent: 'center', marginTop: 8 }} disabled={submitting}>
-                    {submitting ? 'Creating...' : 'Create Question'}
+                    {submitting ? 'Working…' : reference ? 'Create Question' : 'Preview solution'}
                   </button>
                 </form>
               </div>
@@ -784,7 +835,7 @@ export default function TeacherDashboard() {
               <div className="solve-panel">
                 <div className="solve-panel-header">
                   <span className="solve-panel-title">AI Analysis</span>
-                  <span className={`badge ${analyzing ? 'badge-yellow' : 'badge-green'}`}>{analyzing ? 'Analyzingâ€¦' : 'Ready'}</span>
+                  <span className={`badge ${analyzing ? 'badge-yellow' : 'badge-green'}`}>{analyzing ? 'Analyzing…' : 'Ready'}</span>
                 </div>
                 <div style={{ padding: 16 }}>
                   {analysis ? (
@@ -795,7 +846,7 @@ export default function TeacherDashboard() {
                       </div>
                       <div className="tchr-analysis-row">
                         <span className="solve-telem-label">Confidence</span>
-                        <span className="tchr-analysis-value" style={{ color: 'var(--teal-600)' }}>{Math.round((analysis.confidence || 0) * 100)}%</span>
+                        <span className="tchr-analysis-value" style={{ color: 'var(--color-primary)' }}>{Math.round((analysis.confidence || 0) * 100)}%</span>
                       </div>
                       {(analysis.concept_tags || []).length > 0 && (
                         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
@@ -816,9 +867,11 @@ export default function TeacherDashboard() {
           </div>
         )}
 
-        {/* â•â•â•â•â•â•â•â•â•â•â•â• TAB: QUESTIONS â•â•â•â•â•â•â•â•â•â•â•â• */}
+        {/* QUESTIONS */}
         {tab === 'questions' && (
           <div>
+            <input className="bank-filter" type="search" aria-label="Search question bank" placeholder="Search by ID, title, topic or expression" value={questionSearch} onChange={e => setQuestionSearch(e.target.value)}/>
+            {questions.length > 0 && !findQuestions(questionSearch).length && <p role="status">No matching questions.</p>}
             {questions.length === 0 ? (
               <div className="dash-empty" style={{ minHeight: 280 }}>
                 <div className="dash-empty-icon">&#x222B;</div>
@@ -827,25 +880,25 @@ export default function TeacherDashboard() {
               </div>
             ) : (
               <div className="q-grid">
-                {questions.map((q, i) => (
+                {findQuestions(questionSearch).map((q, i) => (
                   <div key={q.id} className="q-card" style={{ animationDelay: `${i * 0.03}s` }}>
                     <div className="q-card-top">
                       <div>
                         <h3 className="q-card-title">{q.title}</h3>
-                        <span className="q-card-subject">{q.subject} Â· {q.topic}</span>
+                        <span className="q-card-subject">{q.subject} · {q.topic}</span>
                       </div>
                       <span className={`badge badge-${q.difficulty === 'easy' ? 'green' : q.difficulty === 'hard' ? 'red' : 'yellow'}`}>
                         {q.difficulty || 'auto'}
                       </span>
                     </div>
 
-                    <div className="q-problem-block">{q.problem_expr}</div>
+                    <div className="q-problem-block"><ProblemStatement value={q.problem_expr}/></div>
 
                     {q.problem_image && (
                       <img src={q.problem_image} alt="Expression" className="q-problem-img" />
                     )}
 
-                    <div className="q-actions">
+                    <div className="q-actions teacher-actions">
                       <button
                         className={`btn btn-sm${revealedAnswers[q.id] ? ' btn-secondary' : ' btn-outline'}`}
                         style={{ flex: 1, justifyContent: 'center' }}
@@ -873,7 +926,7 @@ export default function TeacherDashboard() {
                     {revealedAnswers[q.id] && (
                       <div className="q-answer-reveal">
                         <span className="q-answer-label">Answer</span>
-                        <code className="q-answer-value">{revealedAnswers[q.id]}</code>
+                        <div className="q-answer-value"><ProblemStatement value={revealedAnswers[q.id]}/></div>
                       </div>
                     )}
 
@@ -906,7 +959,7 @@ export default function TeacherDashboard() {
           </div>
         )}
 
-        {/* â•â•â•â•â•â•â•â•â•â•â•â• TAB: CLASSES â•â•â•â•â•â•â•â•â•â•â•â• */}
+        {/* CLASSES */}
         {tab === 'classes' && (
           <div className="tchr-create-layout">
 
@@ -916,15 +969,15 @@ export default function TeacherDashboard() {
                 <span className="solve-panel-title">Create a Class</span>
               </div>
               <div style={{ padding: 20 }}>
-                {classError   && <div className="auth-error" style={{ marginBottom: 12 }}>{classError}</div>}
-                {classSuccess && <div className="tchr-success">{classSuccess}</div>}
+                {classError   && <div role="alert" className="auth-error" style={{ marginBottom: 12 }}>{classError}</div>}
+                {classSuccess && <div role="status" className="tchr-success">{classSuccess}</div>}
                 <form onSubmit={handleCreateClass} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                   <div className="form-group" style={{ marginBottom: 0 }}>
-                    <label>Class Name</label>
-                    <input
+                    <label htmlFor="field-class-name">Class Name</label>
+                    <input id="field-class-name"
                       value={newClassName}
                       onChange={e => setNewClassName(e.target.value)}
-                      placeholder="e.g. Section A â€” 2026 Batch"
+                      placeholder="e.g. Section A — 2026 Batch"
                       required
                     />
                   </div>
@@ -954,7 +1007,16 @@ export default function TeacherDashboard() {
                       <div className="tchr-join-code">
                         <span className="tchr-join-label">Join code</span>
                         <code className="tchr-join-value">{cls.join_code}</code>
+                        <button className="btn btn-ghost btn-sm" onClick={async () => {
+                          try { await navigator.clipboard.writeText(cls.join_code); notify("Join code copied."); }
+                          catch { notify("Select the join code to copy it manually."); }
+                        }}>Copy</button>
                       </div>
+                      <button className="btn btn-outline btn-sm" aria-expanded={openClassId === cls.id}
+                        aria-controls={`class-members-${cls.id}`}
+                        onClick={() => setOpenClassId(current => current === cls.id ? null : cls.id)}>
+                        {openClassId === cls.id ? 'Hide students' : 'View students'}
+                      </button>
                       <button
                         className="btn btn-ghost btn-sm"
                         style={{ color: 'var(--color-danger)', padding: '4px 10px' }}
@@ -962,6 +1024,11 @@ export default function TeacherDashboard() {
                       >
                         Delete
                       </button>
+                    </div>
+                    <div id={`class-members-${cls.id}`} className="tchr-class-members-container" hidden={openClassId !== cls.id}>
+                      {openClassId === cls.id && <ClassMembers classId={cls.id} className={cls.name}
+                        onMemberRemoved={id => setClasses(current => current.map(item =>
+                          item.id === id ? { ...item, member_count: item.member_count - 1 } : item))}/>}
                     </div>
                   </div>
                 ))}
@@ -990,7 +1057,7 @@ export default function TeacherDashboard() {
           </div>
         )}
 
-        {/* â•â•â•â•â•â•â•â•â•â•â•â• TAB: ASSIGNMENTS â•â•â•â•â•â•â•â•â•â•â•â• */}
+        {/* ASSIGNMENTS */}
         {tab === 'assignments' && (
           <div className="tchr-create-layout">
 
@@ -1000,28 +1067,28 @@ export default function TeacherDashboard() {
                 <span className="solve-panel-title">Create Assignment</span>
               </div>
               <div style={{ padding: 20 }}>
-                {assignError   && <div className="auth-error" style={{ marginBottom: 12 }}>{assignError}</div>}
-                {assignSuccess && <div className="tchr-success">{assignSuccess}</div>}
+                {assignError   && <div role="alert" className="auth-error" style={{ marginBottom: 12 }}>{assignError}</div>}
+                {assignSuccess && <div role="status" className="tchr-success">{assignSuccess}</div>}
 
                 <form onSubmit={handleCreateAssignment} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                   <div className="form-group" style={{ marginBottom: 0 }}>
-                    <label>Assignment Title</label>
-                    <input
+                    <label htmlFor="field-assignment-title">Assignment Title</label>
+                    <input id="field-assignment-title"
                       value={aForm.title}
                       onChange={e => setAForm(f => ({ ...f, title: e.target.value }))}
-                      placeholder="e.g. Week 3 â€” Fourier Series Practice"
+                      placeholder="e.g. Week 3 — Fourier Series Practice"
                       required
                     />
                   </div>
 
                   <div className="form-group" style={{ marginBottom: 0 }}>
-                    <label>Assign to Class</label>
-                    <select
+                    <label htmlFor="field-assign-to-class">Assign to Class</label>
+                    <select id="field-assign-to-class"
                       value={aForm.class_id}
                       onChange={e => setAForm(f => ({ ...f, class_id: e.target.value }))}
                       required
                     >
-                      <option value="">Select a classâ€¦</option>
+                      <option value="">Select a class…</option>
                       {classes.map(c => (
                         <option key={c.id} value={c.id}>{c.name}</option>
                       ))}
@@ -1029,8 +1096,8 @@ export default function TeacherDashboard() {
                     {classes.length === 0 && (
                       <p style={{ fontSize: '0.78rem', color: 'var(--ink-400)', marginTop: 4 }}>
                         No classes yet.{' '}
-                        <button type="button" className="btn btn-ghost btn-sm" style={{ padding: 0, color: 'var(--teal-600)' }} onClick={() => setTab('classes')}>
-                          Create one first â†’
+                        <button type="button" className="btn btn-ghost btn-sm" style={{ padding: 0, color: 'var(--color-primary)' }} onClick={() => setTab('classes')}>
+                          Create one first →
                         </button>
                       </p>
                     )}
@@ -1038,16 +1105,16 @@ export default function TeacherDashboard() {
 
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
                     <div className="form-group" style={{ marginBottom: 0 }}>
-                      <label>Start Date (optional)</label>
-                      <input
+                      <label htmlFor="field-start-date-optional">Start Date (optional)</label>
+                      <input id="field-start-date-optional"
                         type="datetime-local"
                         value={aForm.start_date}
                         onChange={e => setAForm(f => ({ ...f, start_date: e.target.value }))}
                       />
                     </div>
                     <div className="form-group" style={{ marginBottom: 0 }}>
-                      <label>Due Date (optional)</label>
-                      <input
+                      <label htmlFor="field-due-date-optional">Due Date (optional)</label>
+                      <input id="field-due-date-optional"
                         type="datetime-local"
                         value={aForm.due_date}
                         onChange={e => setAForm(f => ({ ...f, due_date: e.target.value }))}
@@ -1055,7 +1122,7 @@ export default function TeacherDashboard() {
                     </div>
                   </div>
 
-                  <div style={{ display: 'flex', gap: 20 }}>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 20px' }}>
                     <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.88rem', cursor: 'pointer' }}>
                       <input
                         type="checkbox"
@@ -1077,10 +1144,11 @@ export default function TeacherDashboard() {
                   {/* Question picker */}
                   <div className="form-group" style={{ marginBottom: 0 }}>
                     <label>Select Questions ({aForm.question_ids.length} selected)</label>
+                    <input type="search" className="bank-filter" aria-label="Find questions to assign" placeholder="Find a question by ID, title or topic" value={assignmentSearch} onChange={e => setAssignmentSearch(e.target.value)}/>
                     <div className="tchr-question-picker">
                       {questions.length === 0 ? (
                         <p style={{ fontSize: '0.85rem', color: 'var(--ink-400)', padding: 12 }}>No questions in bank yet.</p>
-                      ) : questions.map(q => (
+                      ) : !findQuestions(assignmentSearch).length ? <p role="status">No matching questions.</p> : findQuestions(assignmentSearch).map(q => (
                         <label key={q.id} className={`tchr-question-pick-row${aForm.question_ids.includes(q.id) ? ' selected' : ''}`}>
                           <input
                             type="checkbox"
@@ -1088,8 +1156,8 @@ export default function TeacherDashboard() {
                             onChange={() => toggleQuestionId(q.id)}
                           />
                           <div style={{ flex: 1, minWidth: 0 }}>
-                            <div style={{ fontWeight: 600, fontSize: '0.88rem', color: 'var(--ink-900)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{q.title}</div>
-                            <div style={{ fontSize: '0.75rem', color: 'var(--ink-400)' }}>{q.topic} Â· {q.difficulty}</div>
+                            <div style={{ fontWeight: 600, fontSize: '0.88rem', color: 'var(--ink-900)', overflowWrap: 'anywhere' }}>{q.title}</div>
+                            <div style={{ fontSize: '0.75rem', color: 'var(--ink-400)' }}>#{q.id} · {q.topic}</div>
                           </div>
                           <span className={`badge badge-${q.difficulty === 'easy' ? 'green' : q.difficulty === 'hard' ? 'red' : 'yellow'}`} style={{ fontSize: '0.68rem', flexShrink: 0 }}>
                             {q.difficulty || 'auto'}
@@ -1111,7 +1179,7 @@ export default function TeacherDashboard() {
               <div className="solve-panel">
                 <div className="solve-panel-header">
                   <span className="solve-panel-title">Existing Assignments</span>
-                  <span className="solve-panel-meta">{assignments.length}</span>
+                  {classes.length > 0 && <select aria-label="Filter assignments by class" className="topic-filter" disabled={assignLoading} value={selectedClassId} onChange={e => { setSelectedClassId(e.target.value); loadAssignments(e.target.value); }}><option value="">All classes</option>{classes.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select>}
                 </div>
                 <div style={{ padding: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
                   {assignLoading ? (
@@ -1125,7 +1193,7 @@ export default function TeacherDashboard() {
                           <div style={{ fontWeight: 700, fontSize: '0.92rem', color: 'var(--ink-900)' }}>{a.title}</div>
                           <div style={{ fontSize: '0.75rem', color: 'var(--ink-400)', marginTop: 2 }}>
                             {a.question_count} question{a.question_count !== 1 ? 's' : ''}
-                            {a.due_date ? ` Â· Due ${new Date(a.due_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}` : ' Â· No deadline'}
+                            {a.due_date ? ` · Due ${new Date(a.due_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}` : ' · No deadline'}
                           </div>
                         </div>
                         <span className={`badge ${a.status === 'active' ? 'badge-green' : a.status === 'upcoming' ? 'badge-yellow' : 'badge-gray'}`}>
@@ -1152,20 +1220,6 @@ export default function TeacherDashboard() {
         {/* ════════════ TAB: INTEGRITY FLAGS ════════════ */}
         {tab === 'integrity' && (
           <div>
-            <div className="integrity-header">
-              <div>
-                <h2 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: 'var(--ink-900)' }}>
-                  Flagged Submissions
-                </h2>
-                <p style={{ margin: '4px 0 0', fontSize: '0.85rem', color: 'var(--ink-400)' }}>
-                  Automatically detected submissions that may need review.
-                </p>
-              </div>
-              <button className="btn btn-outline btn-sm" onClick={loadFlagged}>
-                Refresh
-              </button>
-            </div>
-
             {/* Legend */}
             <div className="integrity-legend">
               <div className="integrity-legend-item">
@@ -1229,7 +1283,7 @@ export default function TeacherDashboard() {
                             {f.flag_reason}
                           </td>
                           <td style={{ fontWeight: 700, color: f.is_correct ? 'var(--color-success)' : 'var(--color-danger)' }}>
-                            {f.score}%
+                            {f.score == null ? 'Pending' : f.score + '%'}
                           </td>
                           <td style={{ fontFamily: 'var(--font-mono)', fontSize: '0.82rem', color: 'var(--ink-400)' }}>
                             {f.time_taken > 0 ? `${f.time_taken}s` : '—'}
@@ -1250,32 +1304,13 @@ export default function TeacherDashboard() {
         {/* ════════════ TAB: UNLOCK REQUESTS ════════════ */}
         {tab === 'unlocks' && (
           <div>
-            <div className="integrity-header">
-              <div>
-                <h2 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: 'var(--ink-900)' }}>
-                  Solution Unlock Requests
-                </h2>
-                <p style={{ margin: '4px 0 0', fontSize: '0.85rem', color: 'var(--ink-400)' }}>
-                  Students who are stuck and have requested you to unlock the solution for them.
-                </p>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                {unlockReqs.filter(r => r.status === 'pending').length > 0 && (
-                  <span className="badge badge-red" style={{ fontSize: '0.78rem' }}>
-                    {unlockReqs.filter(r => r.status === 'pending').length} pending
-                  </span>
-                )}
-                <button className="btn btn-outline btn-sm" onClick={loadUnlockReqs}>Refresh</button>
-              </div>
-            </div>
-
             {unlockLoading ? (
               <div className="solve-loading" style={{ minHeight: 160 }}><div className="solve-spinner" /></div>
             ) : unlockReqs.length === 0 ? (
               <div className="dash-empty" style={{ minHeight: 200, background: 'var(--surface-white)', border: '1px solid var(--border-light)', borderRadius: 'var(--radius-lg)' }}>
-                <div className="dash-empty-icon">&#x1F513;</div>
+                <div className="dash-empty-icon"><Icon name="unlocks" size={32}/></div>
                 <p style={{ fontWeight: 600, color: 'var(--ink-700)' }}>No unlock requests</p>
-                <p>Students haven't requested any solution unlocks yet.</p>
+                <p>When a student requests a worked solution, you can approve or dismiss it here.</p>
               </div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>

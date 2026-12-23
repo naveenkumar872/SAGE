@@ -43,12 +43,12 @@ export default function MathGraph({ expression, problemExpr }) {
         data: [
           fn ? {
             fn: fn,
-            color: 'var(--accent-primary)',
+            color: 'var(--color-primary)',
             graphType: 'polyline'
           } : null,
           targetFn ? {
             fn: targetFn,
-            color: 'rgba(255, 255, 255, 0.1)',
+            color: '#6B7280',
             graphType: 'polyline',
             skipTip: true
           } : null
@@ -62,10 +62,10 @@ export default function MathGraph({ expression, problemExpr }) {
 
   return (
     <div className="math-graph-container" style={{ 
-      background: 'rgba(0,0,0,0.2)', 
+      background: 'var(--surface-white)',
       borderRadius: '8px', 
       overflow: 'hidden',
-      border: '1px solid var(--border-main)',
+      border: '1px solid var(--border-light)',
       marginTop: '20px',
       minHeight: '250px',
       display: 'flex',

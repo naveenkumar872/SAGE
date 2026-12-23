@@ -1,7 +1,10 @@
 import json
+import re
+from collections import Counter
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session, joinedload
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+from question_reference import generate_reference, stored_reference
 from database import get_db
 from models import Question, User
 from auth import get_current_user
@@ -26,7 +29,10 @@ class QuestionCreate(BaseModel):
     concept_tags: list[str] = []
     hints: list[str] = []
     allow_copy_paste: bool = True
-    problem_image: str | None = None  # base64-encoded image of the expression
+    problem_image: str | None = None
+    teacher_answer: str | None = Field(None, max_length=500)
+    teacher_steps: list[str] = Field(default_factory=list, max_length=24)
+    confirm_manual: bool = False
 
 
 def _serialize_question(q: Question):
@@ -115,14 +121,19 @@ class NaturalQuestionFormatRequest(BaseModel):
     question: str
 
 
-def _build_solution_fallback(question: Question, solution_steps: list[dict], correct_answer: str | None) -> str:
-    intro = f"Here is the worked solution for {question.title}."
-    step_text = " ".join(
-        f"Step {step.get('step')}: {step.get('title')}. {step.get('detail')}"
-        for step in solution_steps
-    )
-    answer_text = f" The final answer is {correct_answer}." if correct_answer else ""
-    return f"{intro} {step_text}{answer_text}".strip()
+def _prepare_reference(req, analysis):
+    domain = req.problem_type or analysis.strategy
+    if not req.problem_type and domain == "general" and "=" in req.problem_expr:
+        domain = "algebra"
+    return json.loads(generate_reference(req.problem_expr, domain, req.title))
+
+
+@router.post("/reference")
+def preview_reference(req: QuestionCreate, current_user: User = Depends(_resolve_user)):
+    if current_user.role != "teacher":
+        raise HTTPException(status_code=403, detail="Only teachers can preview answers")
+    analysis = analyze_question_text(req.title, req.problem_expr, req.topic)
+    return _prepare_reference(req, analysis)
 
 
 def _fallback_format_natural_question(question: str) -> dict:
@@ -203,17 +214,53 @@ def _extract_json_object(raw_text: str) -> dict | None:
         return None
 
 
+_TOOLS = {
+    "integrate": ("integral", "integral"),
+    "differentiate": ("derivative", "derivative"),
+    "determinant": ("matrix", "determinant"),
+    "solve_equation": ("algebra", "equation"),
+    "solve_ode": ("ode", "ode"),
+    "laplace": ("transform", "laplace"),
+    "probability": ("stats", "probability"),
+    "mean": ("stats", "mean"),
+}
+
+
+def _run_math_tool(question, call, title=""):
+    """Only a supported operation and its input may come from the model."""
+    if not isinstance(call, dict) or set(call) != {"name", "input"}:
+        return None
+    name, proposed = call["name"], call["input"]
+    if not isinstance(name, str) or name not in _TOOLS or not isinstance(proposed, str):
+        return None
+    domain, kind = _TOOLS[name]
+    if name in ("probability", "mean"):
+        # Preserve the experiment, counts and conditions exactly.
+        proposed = question
+    if not proposed.strip() or len(proposed) > 500:
+        return None
+    if name not in ("probability", "mean"):
+        # Reject changed numerical data. The teacher checks the interpretation
+        # in the preview before creating a question.
+        numbers = lambda text: Counter(re.findall(r"\d+(?:\.\d+)?", text))
+        if numbers(question) != numbers(proposed):
+            return None
+        if not re.fullmatch(r"[a-zA-Z0-9.,+*/^=()\[\]\s-]+", proposed):
+            return None
+        if re.search(r"\by\s*\(", question) and not re.search(r"\by\s*\(", proposed):
+            return None
+    ref = json.loads(generate_reference(proposed, domain, title))
+    if ref["status"] != "verified" or ref["kind"] != kind:
+        return None
+    return ref
+
+
 @router.post("/format-natural")
 async def format_natural_question(
     req: NaturalQuestionFormatRequest,
     current_user: User = Depends(_resolve_user),
 ):
-    """Convert a teacher's natural-language question into form fields.
-
-    This does not grade or solve the problem for students; it only fills metadata
-    and parser-friendly fields. Local deterministic formatting remains available
-    if AI providers are down.
-    """
+    """A teacher can request a local math tool while formatting a new question."""
     if current_user.role != "teacher":
         raise HTTPException(status_code=403, detail="Only teachers can format questions")
 
@@ -223,9 +270,15 @@ async def format_natural_question(
 
     system_prompt = (
         "You format teacher-authored math questions into app form fields. "
-        "Do not provide a full solution and do not evaluate student work. "
+        "Do not solve the problem or provide any answer. "
         "Return ONLY JSON with keys: title, problem_expr, difficulty, topic, subject, "
-        "unit_name, problem_type, concept_tags, hints, allow_copy_paste. "
+        "unit_name, problem_type, concept_tags, hints, allow_copy_paste, tool. "
+        "Request a math tool with tool={\"name\":\"integrate\",\"input\":\"integrate(x^2,(x,0,1))\"}. "
+        "Use the actual problem data, including all bounds and conditions. Available tools and input forms are "
+        "integrate: integrate(f,x) or integrate(f,(x,a,b)), differentiate: diff(f,x), "
+        "solve_equation: an equation in x, solve_ode: dy/dx=f with any given y(a)=b, "
+        "determinant: det(Matrix([[a,b],[c,d]])), laplace: L[f], probability or mean: original question. "
+        "For unsupported or unclear problems set tool to null. "
         "problem_type must be one of: integral, series, transform, matrix, stats, vector, "
         "multivariable, ode, algebra, other. "
         "For simple probability questions, preserve the natural-language problem_expr and set problem_type to stats."
@@ -234,16 +287,27 @@ async def format_natural_question(
     response_text = await get_ai_response(prompt, system_prompt)
     ai_fields = _extract_json_object(response_text)
 
-    if not ai_fields:
+    if not isinstance(ai_fields, dict) or not ai_fields:
         return {"fields": fallback, "source": "local"}
 
-    fields = {**fallback, **{key: value for key, value in ai_fields.items() if value not in (None, "", [])}}
+    fields = {**fallback, **{key: value for key, value in ai_fields.items()
+                            if key in fallback and isinstance(value, type(fallback[key])) and value not in ("", [])}}
+    computed = _run_math_tool(req.question, ai_fields.get("tool"), fields["title"])
     if not isinstance(fields.get("concept_tags"), list):
         fields["concept_tags"] = fallback["concept_tags"]
     if not isinstance(fields.get("hints"), list):
         fields["hints"] = fallback["hints"]
-    fields["problem_expr"] = fields.get("problem_expr") or req.question
-    return {"fields": fields, "source": "ai"}
+    # An AI rewrite must not change which event or conditions the teacher asked for.
+    if computed:
+        fields.update(problem_expr=computed["problem"], problem_type=computed["domain"])
+    elif ai_fields.get("tool") is not None:
+        # Never substitute the model's answer or a failed tool input.
+        fields.update(problem_expr=req.question, problem_type=fallback["problem_type"])
+    elif fallback["problem_type"] == "stats" or fields.get("problem_type") == "stats":
+        fields["problem_expr"] = req.question
+    else:
+        fields["problem_expr"] = fields.get("problem_expr") or req.question
+    return {"fields": fields, "source": "ai", "tool_result": computed}
 
 
 @router.post("/parse-image")
@@ -329,72 +393,21 @@ async def get_question_solution(
         )
     # ──────────────────────────────────────────────────────────────────────
 
-    from validation_engine import compute_correct_answer, generate_solution_steps, infer_problem_type
-    from ai_engine import get_ai_response
-
-    problem_type = q.problem_type or infer_problem_type(q.problem_expr or "")
-    solution_steps = generate_solution_steps(q.problem_expr, problem_type)
-    correct_answer = compute_correct_answer(q.problem_expr, problem_type)
-    fallback = _build_solution_fallback(q, solution_steps, correct_answer)
-
-    system_prompt = (
-        "You are a patient mathematics tutor. Give the complete worked answer, not just an approach. "
-        "Start with one clear explanation sentence, then list the actual mathematical steps. "
-        "Every step must include concrete equations, substitutions, counts, or simplifications from the given reference. "
-        "Do NOT write generic instructions such as 'count favorable outcomes' unless you also provide the actual count. "
-        "Do NOT omit the final answer when correct_answer is provided. "
-        "Keep it concise, friendly, and mathematically accurate. "
-        "Return ONLY JSON with keys: explanation, steps, voice_script. "
-        "steps must be an array of short strings containing the worked calculation. "
-        "voice_script should be natural spoken text."
-    )
-    user_prompt = json.dumps({
-        "title": q.title,
-        "problem": q.problem_expr,
-        "topic": q.topic,
-        "reference_steps": solution_steps,
-        "correct_answer": correct_answer,
-    })
-
-    explanation = fallback
-    voice_script = fallback
-    step_strings = [
-        f"{step.get('title')}: {step.get('detail')}"
-        for step in solution_steps
-    ]
-    if not step_strings and q.problem_image:
-        explanation = (
-            "This question was saved with an image, but the image was not converted into a parseable math expression. "
-            "The solution engine needs the integral as text, for example: integrate(1, (z, 0, y), (y, 0, x), (x, 0, 2))."
-        )
-        voice_script = explanation
-        step_strings = [
-            "The uploaded image is visible to students, but the backend cannot compute steps from the pixels alone.",
-            "Edit the question and use the image extraction tool, or enter the integral in text form.",
-        ]
-
-    try:
-        if solution_steps or not q.problem_image:
-            raw = await get_ai_response(user_prompt, system_prompt)
-            parsed = _extract_json_object(raw)
-            if parsed:
-                explanation = parsed.get("explanation") or explanation
-                voice_script = parsed.get("voice_script") or explanation
-                if isinstance(parsed.get("steps"), list) and parsed["steps"]:
-                    candidate_steps = [str(step) for step in parsed["steps"]]
-                    candidate_text = " ".join(candidate_steps).lower()
-                    if not correct_answer or str(correct_answer).lower() in candidate_text:
-                        step_strings = candidate_steps
-    except Exception:
-        pass
-
+    reference = stored_reference(db, q)
+    steps = reference["solution_steps"]
+    explanation = {
+        "verified": "Each step follows from the facts and rules for this question.",
+        "teacher_confirmed": "Your teacher provided this worked solution.",
+        "needs_review": "A teacher needs to verify the solution for this question.",
+    }[reference["status"]]
     return {
         "question": _serialize_question(q),
         "explanation": explanation,
-        "steps": step_strings,
-        "voice_script": voice_script,
-        "correct_answer": correct_answer,
-        "solution_steps": solution_steps,
+        "steps": [f"{step['title']} — {step['detail']}" for step in steps],
+        "voice_script": explanation,
+        "correct_answer": reference["correct_answer"],
+        "solution_steps": steps,
+        "reference_status": reference["status"],
     }
 
 
@@ -412,10 +425,9 @@ def get_question_answer(
     if not q:
         raise HTTPException(status_code=404, detail="Question not found")
 
-    from validation_engine import compute_correct_answer
-    strategy = q.problem_type or q.validation_strategy
-    answer = compute_correct_answer(q.problem_expr, strategy)
-    return {"question_id": question_id, "correct_answer": answer, "strategy": strategy}
+    ref = stored_reference(db, q)
+    return {"question_id": question_id, "correct_answer": ref["correct_answer"],
+            "strategy": ref["kind"], "reference_status": ref["status"]}
 
 
 @router.get("/{question_id}")
@@ -437,6 +449,18 @@ def create_question(
 
     analysis = analyze_question_text(req.title, req.problem_expr, req.topic)
     concept_tags = req.concept_tags or analysis.concept_tags
+    reference = _prepare_reference(req, analysis)
+    if reference["status"] != "verified":
+        answer = (req.teacher_answer or "").strip()
+        lines = [s.strip() for s in req.teacher_steps if s.strip()]
+        if not req.confirm_manual or not answer or not lines or any(len(s) > 500 for s in lines):
+            raise HTTPException(status_code=422, detail=(
+                "Automatic verification is unavailable. Confirm a worked solution and answer for teacher grading."
+            ))
+        reference.update(status="teacher_confirmed", correct_answer=answer, solution_steps=[
+            {"step": i, "title": "Teacher solution", "detail": line}
+            for i, line in enumerate(lines, 1)
+        ])
 
     question = Question(
         title=req.title,
@@ -446,8 +470,9 @@ def create_question(
         topic=req.topic or analysis.topic,
         unit_name=req.unit_name or analysis.unit_name,
         concept_tags=serialize_concept_tags(concept_tags),
-        problem_type=req.problem_type or analysis.strategy,
-        validation_strategy="ai_against_sympy_reference",
+        problem_type=reference["domain"],
+        validation_strategy=reference["kind"],
+        reference_json=json.dumps(reference, ensure_ascii=False),
         analysis_confidence=analysis.confidence,
         hints=json.dumps(req.hints),
         allow_copy_paste=req.allow_copy_paste,
@@ -460,6 +485,7 @@ def create_question(
 
     return {
         "message": "Question created successfully",
+        "reference_status": reference["status"],
         "question": _serialize_question(question)
     }
 

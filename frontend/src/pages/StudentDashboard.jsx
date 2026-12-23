@@ -1,4 +1,8 @@
-import { useEffect, useState } from 'react';
+import ScoreHistory from '../components/ScoreHistory';
+import { useFeedback } from '../feedback';
+import { Icon, Metrics, PageLoading, PageTitle } from '../components/Interface';
+import { useDashboardView } from '../navigation';
+import { useCallback, useEffectEvent, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   deleteSubmission, getStudentDashboard,
@@ -30,7 +34,7 @@ function StatusBadge({ status }) {
 
 /* -- Countdown timer ------------------------------------------------------- */
 function Countdown({ targetDate, label }) {
-  const calc = () => {
+  const calc = useCallback(() => {
     const diff = new Date(targetDate) - Date.now();
     if (diff <= 0) return null;
     const totalSec = Math.floor(diff / 1000);
@@ -39,14 +43,14 @@ function Countdown({ targetDate, label }) {
     const m = Math.floor((totalSec % 3600) / 60);
     const s = totalSec % 60;
     return { d, h, m, s, totalSec };
-  };
+  }, [targetDate]);
 
   const [time, setTime] = useState(calc);
 
   useEffect(() => {
     const id = setInterval(() => setTime(calc()), 1000);
     return () => clearInterval(id);
-  }, [targetDate]);
+  }, [calc]);
 
   if (!time) return (
     <div className="countdown expired">
@@ -91,7 +95,9 @@ export default function StudentDashboard() {
   const [deletingId, setDeletingId] = useState(null);
 
   /* Tab */
-  const [tab, setTab] = useState('progress');
+  const { tab, setTab, title, description } = useDashboardView('student');
+  const { ask, notify } = useFeedback();
+  const [filter, setFilter] = useState('');
 
   /* Classes tab */
   const [classes,      setClasses]      = useState([]);
@@ -135,31 +141,32 @@ export default function StudentDashboard() {
   };
 
   /* ── Load on tab switch ── */
-  useEffect(() => {
+  const loadTab = useEffectEvent(() => {
     if (tab === 'classes')     loadClasses();
     if (tab === 'assignments') { loadClasses(); loadAssignments(); }
-  }, [tab]);
+  });
+  useEffect(() => { loadTab(); }, [tab]);
 
   const loadClasses = async () => {
     setClassLoading(true);
     try { const data = await getClasses(); setClasses(data.classes || []); }
-    catch (err) { console.error(err); }
+    catch (err) { notify(err.message); }
     finally { setClassLoading(false); }
   };
 
   const loadAssignments = async () => {
     setAssignLoading(true);
     try { const data = await getAssignments(); setAssignments(data.assignments || []); }
-    catch (err) { console.error(err); }
+    catch (err) { notify(err.message); }
     finally { setAssignLoading(false); }
   };
 
   /* ── Handlers ── */
   const handleDelete = async (id) => {
-    if (!window.confirm('Delete this submission?')) return;
+    if (!await ask('Delete this submission?')) return;
     setDeletingId(id);
     try { await deleteSubmission(id); await loadDashboard(); }
-    catch (err) { alert(err.message || 'Failed to delete'); }
+    catch (err) { notify(err.message || 'Failed to delete'); }
     finally { setDeletingId(null); }
   };
 
@@ -194,39 +201,39 @@ export default function StudentDashboard() {
       const data = await getAssignmentLeaderboard(aid);
       setLeaderboards(prev => ({ ...prev, [aid]: data }));
     } catch (err) {
+      notify(err.message);
       setLeaderboards(prev => ({ ...prev, [aid]: null }));
     }
   };
 
   /* ── Loading ── */
-  if (loading) return (
-    <div className="page"><div className="container">
-      <div className="solve-loading"><div className="solve-spinner" /></div>
-    </div></div>
+  if (loading) return <PageLoading/>;
+  if (!dashboard) return (
+    <main className="page"><div className="container">
+      <div className="q-empty" role="alert">
+        <h2>Your progress could not be loaded</h2>
+        <button className="btn btn-outline" onClick={loadDashboard}>Try again</button>
+      </div>
+    </div></main>
   );
-  if (!dashboard) return null;
 
+  const filtered = dashboard?.question_stats.filter(q => q.question_title.toLowerCase().includes(filter.trim().toLowerCase()));
   const ov          = dashboard.overview;
   const xpInLevel   = ov.xp % 1000;
   const xpPct       = Math.round(xpInLevel / 10);
   const masteryKeys = Object.keys(dashboard.mastery || {});
 
   return (
-    <div className="page" style={{ padding: '28px 0 64px' }}>
+    <div className="page">
       <div className="container">
 
         {/* ── Page header ── */}
-        <div className="dash-page-header">
-          <div>
-            <span className="section-label">My Dashboard</span>
-            <h1 style={{ marginTop: 4 }}>
-              Level {ov.level}&nbsp;
-              <span style={{ color: 'var(--teal-600)' }}>Engineer</span>
-            </h1>
-            <p style={{ marginTop: 6, color: 'var(--ink-400)' }}>
-              Tracking performance across {masteryKeys.length} topic{masteryKeys.length !== 1 ? 's' : ''}.
-            </p>
-          </div>
+        <PageTitle section="Learning" title={title} description={description}>
+          <button className="btn btn-primary" onClick={() => navigate("/questions")}>Practise a question<Icon name="arrow"/></button>
+        </PageTitle>
+        {tab === "progress" && <>
+          <div className="level-banner">
+            <div><span className="level-mark"><Icon name="target" size={26}/></span><div><strong>Level {ov.level} Engineer</strong><p>{masteryKeys.length ? masteryKeys.length + (masteryKeys.length === 1 ? " topic in practice" : " topics in practice") : "Submit your first solution to start earning XP."}</p></div></div>
           <div className="dash-xp-card">
             <div className="dash-xp-top">
               <span className="dash-xp-label">XP this level</span>
@@ -237,68 +244,43 @@ export default function StudentDashboard() {
             </div>
             <div className="dash-xp-sub">{xpInLevel} / 1000 XP to next level</div>
           </div>
-        </div>
 
-        {/* ── Stats strip ── */}
-        <div className="dash-stats-strip">
-          <div className="dash-stat">
-            <span className="dash-stat-value">{ov.total_submissions}</span>
-            <span className="dash-stat-label">Submissions</span>
           </div>
-          <div className="dash-stat-div" />
-          <div className="dash-stat">
-            <span className="dash-stat-value" style={{ color: 'var(--color-success)' }}>{ov.correct_submissions}</span>
-            <span className="dash-stat-label">Correct</span>
-          </div>
-          <div className="dash-stat-div" />
-          <div className="dash-stat">
-            <span className="dash-stat-value" style={{ color: 'var(--teal-600)' }}>{ov.accuracy}%</span>
-            <span className="dash-stat-label">Accuracy</span>
-          </div>
-          <div className="dash-stat-div" />
-          <div className="dash-stat">
-            <span className="dash-stat-value">{ov.avg_score}%</span>
-            <span className="dash-stat-label">Avg Score</span>
-          </div>
-        </div>
+          <Metrics items={[
+            ["assignments","Submissions",ov.total_submissions],["tick","Correct",ov.correct_submissions],
+            ["target","Accuracy",ov.accuracy + "%"],["progress","Average score",ov.avg_score + "%"],
+          ]}/>
+        </>}
 
-        {/* ── Tab bar ── */}
-        <div className="tchr-tabs" style={{ marginBottom: 24 }}>
-          {[
-            { key: 'progress',    label: 'My Progress' },
-            { key: 'classes',     label: 'My Classes' },
-            { key: 'assignments', label: 'My Assignments' },
-          ].map(t => (
-            <button
-              key={t.key}
-              className={`tchr-tab${tab === t.key ? ' active' : ''}`}
-              onClick={() => setTab(t.key)}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
-
-        {/* ════════ TAB: PROGRESS ════════ */}
         {tab === 'progress' && (
           <div className="dash-layout">
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+              <ScoreHistory attempts={dashboard.recent_submissions}/>
               {/* Questions attempted */}
               <div className="solve-panel">
                 <div className="solve-panel-header">
-                  <span className="solve-panel-title">Questions Attempted</span>
-                  <span className="solve-panel-meta">{dashboard.question_stats.length} questions</span>
+                  <span className="solve-panel-title">{dashboard.question_stats.length ? "Questions attempted" : "Get started"}</span>
+                  <input type="search" className="table-filter" value={filter} aria-label="Filter questions" placeholder="Filter questions…" onChange={e => setFilter(e.target.value)} />
                 </div>
                 <div style={{ overflowX: 'auto' }}>
                   {dashboard.question_stats.length === 0 ? (
-                    <div className="dash-empty">
-                      <div className="dash-empty-icon">&#x222B;</div>
-                      <p>No questions attempted yet.</p>
-                      <button className="btn btn-primary btn-sm" onClick={() => navigate('/questions')}>Browse Questions</button>
+                    <div className="start-list">
+                      <button onClick={() => navigate("/questions")}>
+                        <strong>Choose your first question</strong>
+                        <span>Filter by topic and difficulty to start practising.</span>
+                      </button>
+                      <button onClick={() => setTab("classes")}>
+                        <strong>Join a class</strong>
+                        <span>Enter the code your teacher shared with you.</span>
+                      </button>
+                      <button onClick={() => setTab("assignments")}>
+                        <strong>Check assignments</strong>
+                        <span>See assigned questions and upcoming deadlines.</span>
+                      </button>
                     </div>
-                  ) : (
-                    <table className="data-table">
+                  ) : !filtered.length ? <div className="dash-empty" role="status">No matches. Try another search.</div> : (
+                    <table className="data-table adaptive-table">
                       <thead>
                         <tr>
                           <th>Question</th>
@@ -310,12 +292,12 @@ export default function StudentDashboard() {
                         </tr>
                       </thead>
                       <tbody>
-                        {dashboard.question_stats.map(q => (
+                        {filtered.map(q => (
                           <tr key={q.question_id}>
-                            <td style={{ fontWeight: 600, color: 'var(--ink-900)' }}>{q.question_title}</td>
-                            <td style={{ fontFamily: 'var(--font-mono)', fontSize: '0.88rem' }}>{q.attempts}</td>
-                            <td style={{ fontWeight: 700, color: 'var(--teal-600)' }}>{Math.round(q.best_score)}%</td>
-                            <td>
+                            <td data-label="Question" style={{ fontWeight: 600, color: 'var(--ink-900)' }}>{q.question_title}</td>
+                            <td data-label="Attempts" style={{ fontFamily: 'var(--font-mono)', fontSize: '0.88rem' }}>{q.attempts}</td>
+                            <td data-label="Best Score" style={{ fontWeight: 700, color: 'var(--color-primary)' }}>{Math.round(q.best_score)}%</td>
+                            <td data-label="Progress">
                               {/* Sparkline — one bar per attempt, height = score */}
                               <div style={{ display: 'flex', alignItems: 'flex-end', gap: 2, height: 20 }}>
                                 {(q.scores_over_attempts || []).slice(-8).map((score, i) => (
@@ -337,12 +319,12 @@ export default function StudentDashboard() {
                                 ))}
                               </div>
                             </td>
-                            <td>
+                            <td data-label="Status">
                               <span className={`badge ${q.solved ? 'badge-green' : 'badge-yellow'}`}>
                                 {q.solved ? 'Solved' : 'In Progress'}
                               </span>
                             </td>
-                            <td style={{ textAlign: 'right' }}>
+                            <td data-label="Action" style={{ textAlign: 'right' }}>
                               <button className="btn btn-outline btn-sm" onClick={() => navigate(`/solve/${q.question_id}`)}>
                                 {q.solved ? 'Retry' : 'Solve'}
                               </button>
@@ -420,15 +402,15 @@ export default function StudentDashboard() {
                 <div className="dash-recent-list">
                   {dashboard.recent_submissions.length === 0 ? (
                     <div className="dash-empty">
-                      <div className="dash-empty-icon">&#x1F4CB;</div>
-                      <p>No submissions yet.</p>
+                      <strong>Review your work</strong>
+                      <p>After you submit a solution, open it here to review your steps and score.</p>
                     </div>
                   ) : dashboard.recent_submissions.map(s => (
                     <div key={s.id} className="dash-sub-card">
                       <div className="dash-sub-top">
                         <span className="dash-sub-title">{s.question_title}</span>
-                        <span className="dash-sub-score" style={{ color: s.is_correct ? 'var(--color-success)' : 'var(--color-danger)' }}>
-                          {Math.round(s.score)}%
+                        <span className="dash-sub-score" style={{ color: s.score == null ? 'var(--color-warning)' : s.is_correct ? 'var(--color-success)' : 'var(--color-danger)' }}>
+                          {s.score == null ? 'Pending' : Math.round(s.score) + '%'}
                         </span>
                       </div>
                       <div className="dash-sub-bottom">
@@ -444,9 +426,9 @@ export default function StudentDashboard() {
                           </button>
                         </div>
                       </div>
-                      <div className="dash-sub-bar">
+                      {s.score != null && <div className="dash-sub-bar">
                         <div className="dash-sub-bar-fill" style={{ width: `${s.score}%`, background: s.is_correct ? 'var(--color-success)' : 'var(--color-danger)' }} />
-                      </div>
+                      </div>}
                     </div>
                   ))}
                 </div>
@@ -465,13 +447,13 @@ export default function StudentDashboard() {
                 <span className="solve-panel-title">Join a Class</span>
               </div>
               <div style={{ padding: 20 }}>
-                {joinError   && <div className="auth-error" style={{ marginBottom: 12 }}>{joinError}</div>}
-                {joinSuccess && <div className="tchr-success">{joinSuccess}</div>}
+                {joinError   && <div role="alert" className="auth-error" style={{ marginBottom: 12 }}>{joinError}</div>}
+                {joinSuccess && <div role="status" className="tchr-success">{joinSuccess}</div>}
                 <form onSubmit={handleJoinClass} style={{ display: 'flex', gap: 10 }}>
                   <input
                     value={joinCode}
                     onChange={e => setJoinCode(e.target.value.toUpperCase())}
-                    placeholder="Enter 6-character code (e.g. ABC123)"
+                    aria-label="Class join code" placeholder="6-character code"
                     maxLength={8}
                     style={{ flex: 1, fontFamily: 'var(--font-mono)', letterSpacing: '0.08em', textTransform: 'uppercase' }}
                   />
@@ -541,15 +523,15 @@ export default function StudentDashboard() {
         {/* ════════ TAB: ASSIGNMENTS ════════ */}
         {tab === 'assignments' && (
           <div>
-            {assignLoading ? (
+            {assignLoading || classLoading ? (
               <div className="solve-loading"><div className="solve-spinner" /></div>
             ) : assignments.length === 0 ? (
               <div className="dash-empty" style={{ minHeight: 280, border: '1px solid var(--border-light)', borderRadius: 'var(--radius-lg)', background: 'var(--surface-white)' }}>
-                <div className="dash-empty-icon">&#x1F4DD;</div>
+                <Icon name="assignments" size={34}/>
                 <p>No assignments yet.</p>
-                <p style={{ fontSize: '0.82rem' }}>Join a class first to see assignments from your teacher.</p>
+                <p style={{ fontSize: '0.82rem' }}>{classes.length ? "When your teacher assigns work, it will appear here." : "Join a class to see assignments from your teacher."}</p>
                 <button className="btn btn-primary btn-sm" style={{ marginTop: 8 }} onClick={() => setTab('classes')}>
-                  Join a Class
+                  {classes.length ? "View my classes" : "Join a class"}
                 </button>
               </div>
             ) : (
@@ -632,8 +614,8 @@ export default function StudentDashboard() {
                                   <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
                                     {sub?.id ? (
                                       <>
-                                        <span className={`badge ${sub.is_correct ? 'badge-green' : 'badge-red'}`}>
-                                          {sub.is_correct ? 'Correct' : `${Math.round(sub.score)}%`}
+                                        <span className={`badge ${sub.score == null ? 'badge-yellow' : sub.is_correct ? 'badge-green' : 'badge-red'}`}>
+                                          {sub.score == null ? 'Pending' : sub.is_correct ? 'Correct' : `${Math.round(sub.score)}%`}
                                         </span>
                                         <button className="btn btn-outline btn-sm" onClick={() => navigate(`/solve/${q.id}`)}>Retry</button>
                                       </>

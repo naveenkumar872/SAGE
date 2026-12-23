@@ -53,13 +53,13 @@ export default function FlowControl() {
       border: '1px solid rgba(255, 255, 255, 0.1)',
       marginRight: '20px'
     }}>
-      <div style={{ fontSize: '0.65rem', fontWeight: 800, color: 'var(--accent-primary)', letterSpacing: '1px' }}>FLOW STATE</div>
+      <div style={{ fontSize: '0.65rem', fontWeight: 800, color: 'var(--color-primary)', letterSpacing: '1px' }}>FLOW STATE</div>
       <button 
         onClick={isPlaying ? stopNeuralAudio : startNeuralAudio}
         style={{
           background: 'none',
           border: 'none',
-          color: isPlaying ? 'var(--accent-primary)' : 'var(--text-muted)',
+          color: isPlaying ? 'var(--color-primary)' : 'var(--text-muted)',
           cursor: 'pointer',
           fontSize: '1rem',
           display: 'flex',
@@ -79,7 +79,7 @@ export default function FlowControl() {
           step="0.01" 
           value={volume} 
           onChange={(e) => setVolume(parseFloat(e.target.value))}
-          style={{ width: '60px', accentColor: 'var(--accent-primary)' }}
+          style={{ width: '60px', accentColor: 'var(--color-primary)' }}
         />
       )}
     </div>

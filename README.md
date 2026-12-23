@@ -1,6 +1,8 @@
 # SAGE — Symbolic AI for Guided Education
 
-A step-by-step mathematics platform with hybrid symbolic + AI validation for engineering mathematics. Teachers create classes, build question banks, and assign problems with time windows. Students solve problems step-by-step, earn XP, and receive instant per-step feedback.
+SAGE checks student work with SymPy and mathematical rules. Teachers can preview a worked solution, assign questions and review steps that the automatic checker cannot verify. AI can help format questions and give hints. Grading runs locally without an AI provider.
+
+Teachers can view class rosters and remove students from the Classes view. The teacher signup link on the homepage preselects the teacher account type.
 
 ---
 
@@ -9,7 +11,7 @@ A step-by-step mathematics platform with hybrid symbolic + AI validation for eng
 | Layer | Technology |
 |-------|-----------|
 | Backend | FastAPI (Python 3.11), SQLAlchemy, PostgreSQL (Neon) |
-| Validation | SymPy symbolic engine + NVIDIA NIM / Cerebras AI fallback |
+| Validation | SymPy, exact arithmetic, domain rules and teacher review |
 | Frontend | React 18, Vite, MathLive (LaTeX editor), KaTeX |
 | Voice | Sarvam AI TTS / STT |
 | Auth | JWT (PyJWT), bcrypt |
@@ -26,8 +28,12 @@ SAGE/
 │   ├── models.py                # SQLAlchemy ORM models
 │   ├── database.py              # Engine, session, schema migration helper
 │   ├── auth.py                  # JWT creation/verification, password hashing
-│   ├── validation_engine.py     # SymPy step validator, hint generator
-│   ├── ai_engine.py             # Multi-provider AI client (NVIDIA → Cerebras)
+│   ├── question_reference.py    # Build and reuse verified references
+│   ├── reference_math.py        # Restricted expression parser and equivalence checks
+│   ├── probability_rules.py     # Finite experiments, event counts and probabilities
+│   ├── step_checks.py           # Check student steps and calculate scores
+│   ├── validation_engine.py     # Validation entry point, hints and feedback
+│   ├── ai_engine.py             # AI provider client for optional assistance
 │   ├── syllabus_engine.py       # Question metadata classifier
 │   ├── error_classifier.py      # Step error type classifier
 │   └── routes/
@@ -70,6 +76,29 @@ CEREBRAS_API_KEY=csk-...
 
 ---
 
+## Creating and checking a question
+
+**Format with AI** lets the model request an integral, derivative, determinant, algebraic equation, first-order ODE, Laplace transform, probability or arithmetic mean. The backend runs a supported calculation locally and returns its worked solution for preview. Check the interpretation and conditions before publishing. Student grading never calls the model.
+
+1. In **Teacher → Add question**, enter the expression, choose a solution method and select **Preview solution**. Check the question, assumptions, steps and answer.
+2. Select **Create Question** to save the reference. For an unsupported question, supply the worked steps and final answer and confirm them. You can also choose **Teacher grading** explicitly.
+3. Students enter one step per row. The checker uses the stored facts, verified work and mathematical equivalence. A different valid method can earn full credit.
+4. Open **Teacher → Overview** to decide pending steps on questions you created. The student's saved report updates after you save the grade.
+
+| Example | Expected result |
+|---|---|
+| King in a standard deck, `n(A)=12`, `n(S)=67`, `P(A)=4/52` | Incorrect, one of three lines verified |
+| Same question, `P(A)=1-48/52` | Correct by the complement rule |
+| `2*x+3=11`, then `2*x=8` alone | Incomplete until the student gives the result |
+| `integrate(2*x,(x,0,3))`, then `F(x)=3*x`, `9` | Incorrect, since the proposed derivative is 3 |
+| An unrecognized method | Needs Review, with the score and XP pending |
+
+Automatic checking covers selected single-draw, toss and roll problems, real polynomial equations in x, single-variable integrals, simple first-order differential equations, 2×2 determinants and selected Laplace transforms. Check the preview whenever a question uses natural language. A teacher-confirmed answer is available for explanation and manual grading.
+
+The backend adds nullable `questions.reference_json` and `submissions.verdict` columns on startup. Older questions get a reference on first use. Existing grades stay unchanged. General question listings omit private reference data.
+
+Run the offline checks from `backend` with `python -m unittest test_references test_card_probability test_latex_steps`.
+
 ## API Reference (key endpoints)
 
 | Method | Path | Auth | Description |
@@ -77,12 +106,15 @@ CEREBRAS_API_KEY=csk-...
 | POST | `/api/auth/signup` | — | Register (role: student \| teacher) |
 | POST | `/api/auth/login` | — | Login, returns JWT |
 | GET | `/api/questions` | — | List questions (filter: topic, difficulty, page) |
+| POST | `/api/questions/reference` | Teacher | Preview a solution before publishing |
 | POST | `/api/questions` | Teacher | Create question |
 | DELETE | `/api/questions/:id` | Teacher | Delete question |
 | GET | `/api/questions/:id/answer` | Teacher | Get computed correct answer |
 | GET | `/api/questions/:id/solution` | Student | Gated solution explanation (requires attempt) |
 | GET | `/api/questions/:id/window-status` | Student | Assignment window open/closed/upcoming |
 | POST | `/api/validate` | Student | Submit step-by-step solution |
+| GET | `/api/reviews` | Teacher | List pending attempts on the teacher's questions |
+| POST | `/api/reviews/:id` | Teacher | Resolve pending lines and finalize the grade |
 | POST | `/api/hint` | Student | Get problem-level hint + key formulas |
 | POST | `/api/step-hint` | Student | Get context-aware hint for a specific step |
 | GET | `/api/submissions` | Student | List own submissions |
@@ -115,7 +147,9 @@ CEREBRAS_API_KEY=csk-...
 
 ---
 
-## Complete Backend Feature Test Report
+## Historical backend test report
+
+The following report predates saved references and teacher review.
 
 > Tested on: 7 December 2026  
 > Backend: `uvicorn main:app` on `127.0.0.1:8000`  

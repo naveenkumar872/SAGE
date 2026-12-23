@@ -5,8 +5,8 @@
  * receives an array of LaTeX strings via onChange(steps: string[]).
  * Rows can be reordered by dragging the ⠿ handle on the left.
  */
-import { useEffect, useRef, useCallback, useState } from 'react';
-import 'mathlive';
+import { useEffect, useImperativeHandle, useRef, useCallback, useState } from 'react';
+import '../mathlive';
 
 // ─── drag handle icon ───────────────────────────────────────────────────────
 function DragHandle({ onMouseDown }) {
@@ -16,7 +16,7 @@ function DragHandle({ onMouseDown }) {
       title="Drag to reorder"
       style={{
         cursor: 'grab',
-        color: 'rgba(46,60,181,0.25)',
+        color: 'var(--ink-300)',
         fontSize: '1rem',
         padding: '0 4px',
         userSelect: 'none',
@@ -35,8 +35,10 @@ function DragHandle({ onMouseDown }) {
 function StepRow({
   index, latex, onChange, onRemove, onAddAfter, onFocus, stepResult, readonly,
   isDragOver, dragOverPos, onDragStart, onDragEnter, onDragOver, onDrop, onDragEnd,
-  mfRef, onHint, hintLoading,
+  registerStep, onHint, hintLoading,
 }) {
+  const mfRef = useRef(null);
+  useEffect(() => registerStep(index, mfRef), [index, registerStep]);
 
   // Sync external latex value into the math-field without triggering our own
   // onChange handler (to avoid infinite loops).
@@ -46,7 +48,7 @@ function StepRow({
     if (mf.getValue('latex') !== latex) {
       mf.setValue(latex, { suppressChangeNotifications: true });
     }
-  }, [latex]);
+  }, [latex, mfRef]);
 
   // Wire up MathLive events once the element is mounted.
   useEffect(() => {
@@ -75,15 +77,7 @@ function StepRow({
       mf.removeEventListener('focus', handleFocus);
       mf.removeEventListener('keydown', handleKeyDown);
     };
-  }, [index, onChange, onAddAfter, onRemove, onFocus]);
-
-  const resultColor =
-    stepResult === undefined ? 'transparent' :
-    stepResult?.valid ? '#00e5be' : '#ff4b6e';
-
-  const resultLabel =
-    stepResult === undefined ? '' :
-    stepResult?.valid ? '✓' : '✗';
+  }, [index, mfRef, onChange, onAddAfter, onRemove, onFocus]);
 
   // Drop-indicator line: show above or below depending on dragOverPos
   const indicatorStyle = {
@@ -91,7 +85,7 @@ function StepRow({
     left: 0,
     right: 0,
     height: '2px',
-    background: '#00e5be',
+    background: 'var(--color-primary)',
     borderRadius: '2px',
     pointerEvents: 'none',
     zIndex: 10,
@@ -99,6 +93,7 @@ function StepRow({
 
   return (
     <div
+      className="math-step-row"
       draggable
       onDragStart={onDragStart}
       onDragEnter={onDragEnter}
@@ -111,7 +106,7 @@ function StepRow({
         alignItems: 'center',
         gap: '8px',
         padding: '6px 0',
-        borderBottom: '1px solid rgba(46,60,181,0.10)',
+        borderBottom: '1px solid var(--border-light)',
         opacity: isDragOver === 'dragging' ? 0.35 : 1,
         transition: 'opacity 0.15s',
       }}
@@ -124,60 +119,15 @@ function StepRow({
       {/* drag handle */}
       {!readonly && <DragHandle />}
 
-      {/* line number */}
-      <div
-        style={{
-          minWidth: '24px',
-          textAlign: 'right',
-          fontFamily: 'JetBrains Mono',
-          fontSize: '0.7rem',
-          color: 'var(--text-muted)',
-          userSelect: 'none',
-        }}
-      >
-        {index + 1}
-      </div>
+      <span className="step-index">{index + 1}</span>
 
       {/* math-field */}
       <math-field
         ref={mfRef}
-        style={{
-          flex: 1,
-          background: 'white',
-          border: '1px solid rgba(46,60,181,0.25)',
-          borderRadius: '8px',
-          padding: '10px 14px',
-          fontSize: '1.15rem',
-          color: '#0a1628',
-          minHeight: '48px',
-          '--caret-color': '#7c3aed',
-          '--selection-background-color': 'rgba(124,58,237,0.15)',
-          '--text-font-family': 'JetBrains Mono',
-          outline: 'none',
-        }}
+        aria-label={"Step " + (index + 1)}
+        data-verdict={stepResult ? stepResult.valid == null ? "pending" : stepResult.valid ? "correct" : "incorrect" : undefined}
         read-only={readonly ? '' : undefined}
       />
-
-      {/* validation badge */}
-      {stepResult !== undefined && (
-        <div
-          style={{
-            minWidth: '24px',
-            height: '24px',
-            borderRadius: '50%',
-            background: resultColor,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontSize: '0.75rem',
-            fontWeight: 800,
-            color: '#0a0f1e',
-            flexShrink: 0,
-          }}
-        >
-          {resultLabel}
-        </div>
-      )}
 
       {/* hint button */}
       {!readonly && onHint && (
@@ -185,21 +135,10 @@ function StepRow({
           type="button"
           onClick={() => onHint(index)}
           disabled={hintLoading}
-          style={{
-            background: hintLoading ? 'rgba(255,200,0,0.05)' : 'rgba(255,200,0,0.08)',
-            border: '1px solid rgba(255,200,0,0.3)',
-            borderRadius: '6px',
-            color: '#f0c040',
-            cursor: hintLoading ? 'default' : 'pointer',
-            fontSize: '0.65rem',
-            fontWeight: 800,
-            padding: '4px 8px',
-            flexShrink: 0,
-            whiteSpace: 'nowrap',
-          }}
+          className="btn btn-outline btn-sm step-hint"
           title="Get AI hint for next step"
         >
-          {hintLoading ? '...' : '💡 Hint'}
+          {hintLoading ? '...' : 'Hint'}
         </button>
       )}
 
@@ -211,7 +150,7 @@ function StepRow({
           style={{
             background: 'none',
             border: 'none',
-            color: 'rgba(46,60,181,0.35)',
+            color: 'var(--ink-400)',
             cursor: 'pointer',
             fontSize: '1.1rem',
             padding: '0 4px',
@@ -234,70 +173,27 @@ function StepRow({
 
 // ─── hint tooltip under a step ────────────────────────────────────────────
 function StepHintBox({ hint }) {
-  if (!hint) return null;
-  return (
-    <div
-      style={{
-        marginLeft: '56px',
-        marginBottom: '6px',
-        padding: '8px 12px',
-        background: 'rgba(245,200,0,0.08)',
-        border: '1px solid rgba(200,160,0,0.30)',
-        borderRadius: '6px',
-        fontSize: '0.78rem',
-        color: '#8a6000',
-        lineHeight: 1.5,
-      }}
-    >
-      <span style={{ fontWeight: 800, marginRight: '6px' }}>💡 Hint:</span>{hint}
-    </div>
-  );
+  return hint && <p className="row-hint"><strong>Hint</strong> {hint}</p>;
 }
 
-// ─── feedback tooltip under a step ─────────────────────────────────────────
 function StepFeedback({ result }) {
   if (!result) return null;
-  if (!result.valid) {
-    return (
-      <div
-        style={{
-          marginLeft: '56px',
-          marginBottom: '4px',
-          fontSize: '0.72rem',
-          color: '#ff4b6e',
-          fontFamily: 'JetBrains Mono',
-        }}
-      >
-        {result.error || result.feedback || 'Incorrect'}
-      </div>
-    );
-  }
-  if (result.feedback) {
-    return (
-      <div
-        style={{
-          marginLeft: '56px',
-          marginBottom: '4px',
-          fontSize: '0.72rem',
-          color: '#60d394',
-          fontFamily: 'JetBrains Mono',
-          opacity: 0.8,
-        }}
-      >
-        {result.feedback}
-      </div>
-    );
-  }
-  return null;
+  const note = result.feedback || result.error;
+  return <div className={result.valid == null ? "row-feedback pending" : result.valid ? "row-feedback valid" : "row-feedback invalid"}>
+    <strong>{result.valid == null ? "Needs review" : result.valid ? "✓ Correct" : "× Incorrect"}</strong>
+    {note && <span>{note}</span>}
+  </div>;
 }
 
-// ─── main editor ────────────────────────────────────────────────────────────
 export default function MathStepEditor({ steps, onChange, results, onInsertFromKeyboard, activeStepIndex, onActiveStepChange, onStepHint, stepHints, loadingHintIndex }) {
   const [dragState, setDragState] = useState(null);
   const dragIndexRef = useRef(null);
   const stepRefs = useRef([]);
-  // Keep the refs array in sync with the number of steps
-  stepRefs.current = steps.map((_, i) => stepRefs.current[i] ?? { current: null });
+  const registerStep = useCallback((index, field) => {
+    const fields = stepRefs.current;
+    fields[index] = field;
+    return () => { delete fields[index]; };
+  }, []);
 
   const handleStepChange = useCallback((index, latex) => {
     const next = [...steps];
@@ -385,18 +281,13 @@ export default function MathStepEditor({ steps, onChange, results, onInsertFromK
   }, []);
 
   // Insert LaTeX from the keyboard into the currently active step
-  useEffect(() => {
-    if (onInsertFromKeyboard) {
-      onInsertFromKeyboard.current = (latex) => {
-        const idx = activeStepIndex ?? 0;
-        const mf = stepRefs.current[idx]?.current;
-        if (mf) {
-          mf.focus();
-          mf.insert(latex, { format: 'latex' });
-        }
-      };
+  useImperativeHandle(onInsertFromKeyboard, () => latex => {
+    const mf = stepRefs.current[activeStepIndex ?? 0]?.current;
+    if (mf) {
+      mf.focus();
+      mf.insert(latex, { format: 'latex' });
     }
-  });
+  }, [activeStepIndex]);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
@@ -410,7 +301,7 @@ export default function MathStepEditor({ steps, onChange, results, onInsertFromK
             onAddAfter={handleAddAfter}
             onFocus={onActiveStepChange}
             stepResult={results ? results[i] : undefined}
-            mfRef={stepRefs.current[i]}
+            registerStep={registerStep}
             onHint={onStepHint}
             hintLoading={loadingHintIndex === i}
             isDragOver={
@@ -435,21 +326,21 @@ export default function MathStepEditor({ steps, onChange, results, onInsertFromK
         style={{
           marginTop: '12px',
           background: 'rgba(255,255,255,0.90)',
-          border: '2px dashed rgba(46,60,181,0.30)',
+          border: '1px dashed var(--border-medium)',
           borderRadius: '8px',
           padding: '10px',
-          color: '#3a4a6b',
+          color: 'var(--ink-700)',
           cursor: 'pointer',
           fontSize: '0.85rem',
-          fontFamily: 'JetBrains Mono',
+          fontFamily: 'var(--font-body)',
           fontWeight: 700,
           textAlign: 'center',
           transition: 'all 0.15s',
         }}
-        onMouseEnter={e => e.currentTarget.style.borderColor = 'var(--accent-primary)'}
-        onMouseLeave={e => e.currentTarget.style.borderColor = 'rgba(46,60,181,0.30)'}
+        onMouseEnter={e => e.currentTarget.style.borderColor = 'var(--color-primary)'}
+        onMouseLeave={e => e.currentTarget.style.borderColor = 'var(--border-medium)'}
       >
-        + Add step  (or press Enter inside any step)
+        + Add step <span className="step-shortcut">or press Enter</span>
       </button>
     </div>
   );

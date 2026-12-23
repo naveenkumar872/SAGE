@@ -9,8 +9,8 @@ function copyMathlivAssets() {
   return {
     name: 'copy-mathlive-assets',
     closeBundle() {
-      const base = resolve(__dirname, 'node_modules/mathlive')
-      const out = resolve(__dirname, 'dist')
+      const base = resolve(import.meta.dirname, 'node_modules/mathlive')
+      const out = resolve(import.meta.dirname, 'dist')
       try {
         mkdirSync(`${out}/assets/fonts`, { recursive: true })
         mkdirSync(`${out}/assets/sounds`, { recursive: true })
@@ -28,9 +28,9 @@ export default defineConfig({
   plugins: [react(), copyMathlivAssets()],
   server: {
     host: 'localhost',
-    port: 5175,
+    port: 5173,
     proxy: {
-      '/api': 'http://localhost:8000',
+      '/api': 'http://127.0.0.1:8000',
     },
   },
 })

@@ -1,24 +1,9 @@
+import ProblemStatement from '../components/ProblemStatement';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { getQuestions, getQuestionAnswer } from '../api';
+import { Icon, PageTitle } from '../components/Interface';
+import { getQuestionBank, getQuestionAnswer } from '../api';
 
-const TOPICS = [
-  'All',
-  'Matrices',
-  'Differential Equations',
-  'Functions of Several Variables',
-  'Multiple Integrals',
-  'Vector Calculus',
-  'Fourier Series',
-  'Fourier Transforms',
-  'Laplace Transforms',
-  'Inverse Laplace Transforms',
-  'Z-Transforms',
-  'Probability',
-  'Random Variables',
-  'Design of Experiments',
-  'Hypothesis Testing',
-];
 
 const DIFFICULTIES = ['', 'easy', 'medium', 'hard'];
 const DIFF_LABEL   = { '': 'All', easy: 'Easy', medium: 'Medium', hard: 'Hard' };
@@ -59,32 +44,34 @@ export default function QuestionsPage() {
   const [difficulty,      setDifficulty]      = useState('');
   const [topic,           setTopic]           = useState('All');
   const [search,          setSearch]          = useState('');
+  const [loadFailed, setLoadFailed] = useState(false);
   const [loading,         setLoading]         = useState(true);
   const [revealedAnswers, setRevealedAnswers] = useState({});
   const [loadingAnswer,   setLoadingAnswer]   = useState(null);
   const [page,            setPage]            = useState(1);
-  const [totalPages,      setTotalPages]      = useState(1);
-  const [total,           setTotal]           = useState(0);
+  const [layout, setLayout] = useState('questions');
   const navigate = useNavigate();
 
   const user = JSON.parse(localStorage.getItem('user') || 'null');
 
-  useEffect(() => { setPage(1); }, [difficulty, topic]);
-  useEffect(() => { loadQuestions(); }, [difficulty, topic, page]);
-
-  const loadQuestions = async () => {
+  useEffect(() => { window.scrollTo({top: 0, behavior: "instant"}); }, [page]);
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    let current = true;
     setLoading(true);
-    try {
-      const data = await getQuestions(difficulty, topic, page, PAGE_SIZE);
-      setQuestions(data.questions);
-      setTotalPages(data.pages);
-      setTotal(data.total);
-    } catch (err) {
+    setLoadFailed(false);
+    getQuestionBank().then(data => {
+      if (!current) return;
+      setQuestions(data);
+    }).catch(err => {
+      if (!current) return;
+      setLoadFailed(true);
       console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  };
+    }).finally(() => {
+      if (current) setLoading(false);
+    });
+    return () => { current = false; };
+  }, [retry]);
 
   const handleRevealAnswer = async (e, qId) => {
     e.stopPropagation();
@@ -103,90 +90,53 @@ export default function QuestionsPage() {
     }
   };
 
-  const visible = useMemo(() => {
+  const topics = useMemo(() => [...new Set(questions.map(q => q.topic).filter(Boolean))].sort(), [questions]);
+  const matches = useMemo(() => {
     const term = search.trim().toLowerCase();
-    if (!term) return questions;
-    return questions.filter(q =>
-      [q.title, q.problem_expr, q.subject, q.topic, q.unit_name]
-        .filter(Boolean)
-        .some(v => v.toLowerCase().includes(term))
-    );
-  }, [questions, search]);
+    return questions.filter(q => (topic === 'All' || q.topic === topic)
+      && (!difficulty || q.difficulty === difficulty)
+      && [String(q.id), q.title, q.problem_expr, q.subject, q.topic, q.unit_name].some(v => v?.toLowerCase().includes(term)));
+  }, [questions, search, difficulty, topic]);
+  const totalPages = Math.ceil(matches.length / PAGE_SIZE);
+  const visible = matches.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   return (
-    <div className="page" style={{ padding: '32px 0 64px' }}>
-      <div className="container">
-
-        {/* ── Page header ── */}
-        <div className="q-page-header">
-          <div>
-            <span className="section-label">Workspace</span>
-            <h1 style={{ marginTop: 4 }}>Question Bank</h1>
-            <p style={{ marginTop: 6 }}>
-              Browse {total} questions across all topics. AI validates every step.
-            </p>
-          </div>
-          <div className="q-header-stats">
-            <div className="q-stat">
-              <span className="q-stat-value">{total}</span>
-              <span className="q-stat-label">Questions</span>
-            </div>
-            <div className="q-stat-divider" />
-            <div className="q-stat">
-              <span className="q-stat-value">{TOPICS.length - 1}</span>
-              <span className="q-stat-label">Topics</span>
-            </div>
-            <div className="q-stat-divider" />
-            <div className="q-stat">
-              <span className="q-stat-value" style={{ color: 'var(--teal-600)' }}>AI</span>
-              <span className="q-stat-label">SymPy Engine</span>
-            </div>
-          </div>
-        </div>
-
-        <div className="q-layout">
-
-          {/* ── Sidebar ── */}
-          <aside className="q-sidebar">
-            <div className="card" style={{ padding: 0, overflow: 'hidden', position: 'sticky', top: 88 }}>
-              <div className="q-sidebar-heading">Topics</div>
-              <nav className="q-topic-nav">
-                {TOPICS.map(t => (
-                  <button
-                    key={t}
-                    className={`q-topic-btn${topic === t ? ' active' : ''}`}
-                    onClick={() => setTopic(t)}
-                  >
-                    {t}
-                  </button>
-                ))}
-              </nav>
-            </div>
-          </aside>
-
-          {/* ── Main content ── */}
-          <main>
+    <div className="page"><div className="container">
+      <PageTitle section="Practice" title="Question bank"
+        description={loading || loadFailed ? "Browse problems by topic and difficulty." : questions.length + " questions across " + topics.length + " topics"}>
+        <button className="btn btn-primary" disabled={loading || loadFailed || !matches.length}
+          onClick={() => navigate("/solve/" + matches[Math.floor(Math.random() * matches.length)].id)}>
+          Pick a question <Icon name="arrow"/>
+        </button>
+      </PageTitle>
+      <div className="library">
+        <main>
 
             {/* Search + difficulty bar */}
             <div className="q-toolbar">
               <div className="q-search-wrap">
-                <svg className="q-search-icon" width="16" height="16" fill="none" viewBox="0 0 16 16">
-                  <circle cx="7" cy="7" r="4.5" stroke="currentColor" strokeWidth="1.5"/>
-                  <path d="M10.5 10.5L14 14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
-                </svg>
+                <span className="q-search-icon"><Icon name="search"/></span>
                 <input
+                  id="question-search"
+                  autoFocus={window.location.hash === "#search"}
                   className="q-search"
                   value={search}
-                  onChange={e => setSearch(e.target.value)}
-                  placeholder="Search by title, topic, or expression..."
+                  type="search" onChange={e => { setSearch(e.target.value); setPage(1); }}
+                  aria-label="Search all questions"
+                  placeholder="Search questions…"
                 />
               </div>
+              <select className="topic-filter" aria-label="Topic" value={topic} onChange={e => { setTopic(e.target.value); setPage(1); }}>
+                <option value="All">All topics</option>
+                {topics.map(t => <option key={t}>{t}</option>)}
+              </select>
               <div className="q-diff-tabs">
                 {DIFFICULTIES.map(d => (
                   <button
+                    aria-pressed={difficulty === d}
                     key={d || 'all'}
                     className={`q-diff-tab${difficulty === d ? ' active' : ''}`}
-                    onClick={() => setDifficulty(d)}
+                    onClick={() => { setDifficulty(d); setPage(1); }}
                   >
                     {DIFF_LABEL[d]}
                   </button>
@@ -194,20 +144,33 @@ export default function QuestionsPage() {
               </div>
             </div>
 
-            {/* Cards */}
+            {!loading && !loadFailed && <div className="library-summary">
+              <span role="status">{matches.length ? ((page - 1) * PAGE_SIZE + 1) + "–" + Math.min(page * PAGE_SIZE, matches.length) + " of " + matches.length : "0"} results</span>
+              <div role="group" aria-label="View">
+                {["questions","list"].map(view => <button key={view} aria-label={view === "list" ? "List view" : "Grid view"} className="icon-btn" aria-pressed={layout === view} onClick={() => setLayout(view)}><Icon name={view}/></button>)}
+              </div>
+            </div>}
             {loading ? (
               <div className="q-grid">
                 {Array.from({ length: 6 }).map((_, i) => <SkeletonCard key={i} />)}
+              </div>
+            ) : loadFailed ? (
+              <div className="q-empty" role="alert">
+                <h3>Questions could not be loaded</h3>
+                <button className="btn btn-outline btn-sm" onClick={() => setRetry(n => n + 1)}>Try again</button>
               </div>
             ) : visible.length === 0 ? (
               <div className="q-empty">
                 <div className="q-empty-icon">&#x222B;</div>
                 <h3>No questions found</h3>
-                <p>Try adjusting your filters or search term.</p>
+                <p>Try another topic or search term.</p>
+                <button className="btn btn-outline btn-sm" onClick={() => {
+                  setSearch(""); setTopic("All"); setDifficulty(""); setPage(1);
+                }}>Clear filters</button>
               </div>
             ) : (
               <>
-                <div className="q-grid">
+                <div className={"q-grid " + layout}>
                   {visible.map((q, i) => (
                     <div
                       key={q.id}
@@ -217,15 +180,15 @@ export default function QuestionsPage() {
                     >
                       <div className="q-card-top">
                         <div>
-                          <h3 className="q-card-title">{q.title}</h3>
-                          <span className="q-card-subject">{q.subject}</span>
+                          <h3 className="q-card-title"><button onClick={e => {
+                            e.stopPropagation(); navigate("/solve/" + q.id);
+                          }}>{q.title}</button></h3>
+                          {q.subject !== q.topic && <span className="q-card-subject">{q.subject}</span>}
                         </div>
-                        <DiffBadge level={q.difficulty} />
+                        <div className="question-id"><DiffBadge level={q.difficulty} /><small>#{q.id}</small></div>
                       </div>
 
-                      <div className="q-problem-block">
-                        {q.problem_expr}
-                      </div>
+                      <div className="q-problem-block"><ProblemStatement value={q.problem_expr}/></div>
 
                       {q.problem_image && (
                         <img
@@ -287,7 +250,7 @@ export default function QuestionsPage() {
                       {revealedAnswers[q.id] && (
                         <div className="q-answer-reveal" onClick={e => e.stopPropagation()}>
                           <span className="q-answer-label">Answer</span>
-                          <code className="q-answer-value">{revealedAnswers[q.id]}</code>
+                          <div className="q-answer-value"><ProblemStatement value={revealedAnswers[q.id]}/></div>
                         </div>
                       )}
                     </div>
@@ -314,6 +277,7 @@ export default function QuestionsPage() {
                           )}
                           <button
                             className={`q-pag-btn${page === p ? ' active' : ''}`}
+                            aria-current={page === p ? "page" : undefined}
                             onClick={() => setPage(p)}
                           >
                             {p}

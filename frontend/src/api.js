@@ -10,24 +10,36 @@ function authHeaders() {
 }
 
 async function request(url, options = {}) {
-  const res = await fetch(`${API_BASE}${url}`, {
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...authHeaders(),
-      ...options.headers,
-    },
-  });
-  const data = await res.json();
+  let res;
+  try {
+    res = await fetch(`${API_BASE}${url}`, {
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        ...authHeaders(),
+        ...options.headers,
+      },
+    });
+  } catch {
+    throw new Error('Unable to connect to the server. Please try again.');
+  }
+  if (res.status === 401 && !url.startsWith('/auth/')) {
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    window.location.href = '/login';
+    throw new Error('Session expired. Please log in again.');
+  }
+  let data;
+  try {
+    data = await res.json();
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) throw error;
+    if (!res.ok) throw new Error(`Server unavailable or returned an invalid response (HTTP ${res.status}). Please try again.`);
+    throw new Error('The server returned an invalid response.');
+  }
   if (!res.ok) {
-    // If token expired or invalid, clear it and redirect to login
-    if (res.status === 401) {
-      localStorage.removeItem('token');
-      localStorage.removeItem('user');
-      window.location.href = '/login';
-      throw new Error('Session expired. Please log in again.');
-    }
-    throw new Error(data.detail || 'Request failed');
+    const detail = Array.isArray(data?.detail) ? data.detail.map(item => item.msg).join(' - ') : data?.detail;
+    throw new Error(detail || `Request failed (HTTP ${res.status}).`);
   }
   return data;
 }
@@ -45,9 +57,22 @@ export const getQuestions = (difficulty, topic, page = 1, limit = 20) => {
   params.append('limit', limit);
   return request(`/questions?${params.toString()}`);
 };
+// Use the existing paginated API so filters and assignment selection cover the full bank.
+export async function getQuestionBank() {
+  const first = await getQuestions('', '', 1, 100);
+  const questions = [...first.questions];
+  for (let page = 2; page <= first.pages; page++) {
+    const next = await getQuestions('', '', page, 100);
+    questions.push(...next.questions);
+  }
+  return questions;
+}
 export const getQuestion = (id) => request(`/questions/${id}`);
 export const getQuestionSolution = (id) => request(`/questions/${id}/solution`);
 export const createQuestion = (body) => request('/questions', { method: 'POST', body: JSON.stringify(body) });
+export const previewReference = body => request('/questions/reference', { method: 'POST', body: JSON.stringify(body) });
+export const getReviews = () => request('/reviews');
+export const resolveReview = (id, body) => request(`/reviews/${id}`, { method: 'POST', body: JSON.stringify(body) });
 export const deleteQuestion = (id) => request(`/questions/${id}`, { method: 'DELETE' });
 export const getQuestionAnswer = (id) => request(`/questions/${id}/answer`);
 export const analyzeQuestion = (body) => request('/questions/analyze', { method: 'POST', body: JSON.stringify(body) });
@@ -66,7 +91,7 @@ export const getSubmissions = () => request('/submissions');
 export const getSubmission = (id) => request(`/submissions/${id}`);
 export const deleteSubmission = (id) => request(`/submissions/${id}`, { method: 'DELETE' });
 // Dashboard
-export const getTeacherDashboard = () => request('/dashboard/teacher');
+export const getTeacherDashboard = (class_id) => request(`/dashboard/teacher${class_id ? `?class_id=${class_id}` : ''}`);
 export const getStudentDashboard = () => request('/dashboard/student');
 
 export const downloadTeacherReport = () => {

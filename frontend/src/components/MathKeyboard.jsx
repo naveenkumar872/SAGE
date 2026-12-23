@@ -5,7 +5,6 @@ const CATEGORIES = [
   {
     id: 'basic',
     label: 'Basic',
-    color: '#2e3cb5',
     symbols: [
       { label: 'x²',  insert: '^{2}' },
       { label: 'xⁿ',  insert: '^{}' },
@@ -30,7 +29,6 @@ const CATEGORIES = [
   {
     id: 'calculus',
     label: 'Calculus',
-    color: '#0891b2',
     symbols: [
       { label: '∫',       insert: '\\int' },
       { label: '∫ₐᵇ',    insert: '\\int_{a}^{b}' },
@@ -53,7 +51,6 @@ const CATEGORIES = [
   {
     id: 'trig',
     label: 'Trig',
-    color: '#7c3aed',
     symbols: [
       { label: 'sin',     insert: '\\sin' },
       { label: 'cos',     insert: '\\cos' },
@@ -74,7 +71,6 @@ const CATEGORIES = [
   {
     id: 'transforms',
     label: 'Transforms',
-    color: '#b45309',
     symbols: [
       { label: 'ℒ',       insert: '\\mathcal{L}\\{\\}' },
       { label: 'ℒ⁻¹',    insert: '\\mathcal{L}^{-1}\\{\\}' },
@@ -93,7 +89,6 @@ const CATEGORIES = [
   {
     id: 'matrices',
     label: 'Matrices',
-    color: '#be185d',
     symbols: [
       { label: '2×2',    insert: '\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}' },
       { label: '3×3',    insert: '\\begin{pmatrix} a & b & c \\\\ d & e & f \\\\ g & h & i \\end{pmatrix}' },
@@ -110,7 +105,6 @@ const CATEGORIES = [
   {
     id: 'greek',
     label: 'Greek',
-    color: '#065f46',
     symbols: [
       { label: 'α',  insert: '\\alpha' },
       { label: 'β',  insert: '\\beta' },
@@ -135,7 +129,6 @@ const CATEGORIES = [
   {
     id: 'stats',
     label: 'Stats',
-    color: '#1d4ed8',
     symbols: [
       { label: 'P(X)',   insert: 'P(X)' },
       { label: 'E(X)',   insert: 'E(X)' },
@@ -202,20 +195,7 @@ export default function MathKeyboard({ onInsert }) {
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', background: '#f8faff' }}>
-
-      {/* ── Header ── */}
-      <div style={{
-        padding: '10px 14px 8px',
-        background: 'linear-gradient(135deg,#1e3a5f 0%,#2e3cb5 100%)',
-        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-      }}>
-        <div>
-          <div style={{ color: 'rgba(255,255,255,0.6)', fontSize: '0.6rem', fontWeight: 800, letterSpacing: '0.1em', textTransform: 'uppercase' }}>Notation Centre</div>
-          <div style={{ color: '#fff', fontSize: '0.88rem', fontWeight: 700, marginTop: 1 }}>Symbol Keyboard</div>
-        </div>
-        <div style={{ color: 'rgba(255,255,255,0.5)', fontSize: '0.65rem' }}>tap to insert</div>
-      </div>
+    <div className="symbol-pad" style={{ display: 'flex', flexDirection: 'column', height: '100%', background: 'var(--surface-page)' }}>
 
       {/* ── Quick strip (always visible) ── */}
       <div style={{
@@ -223,8 +203,8 @@ export default function MathKeyboard({ onInsert }) {
         gridTemplateColumns: 'repeat(6, 1fr)',
         gap: 4,
         padding: '8px 10px 6px',
-        background: '#eef2ff',
-        borderBottom: '1px solid #dde3f7',
+        background: 'var(--surface-page)',
+        borderBottom: '1px solid var(--border-light)',
       }}>
         {QUICK.map((s, i) => (
           <button
@@ -233,12 +213,12 @@ export default function MathKeyboard({ onInsert }) {
             onClick={e => ins(s.insert, e)}
             style={{
               background: '#fff',
-              border: '1px solid #c7d0ef',
+              border: '1px solid var(--border-light)',
               borderRadius: 6,
               padding: '7px 2px',
               fontSize: '0.9rem',
               fontWeight: 700,
-              color: '#1e293b',
+              color: 'var(--ink-900)',
               cursor: 'pointer',
               textAlign: 'center',
               lineHeight: 1,
@@ -249,33 +229,32 @@ export default function MathKeyboard({ onInsert }) {
         ))}
       </div>
 
-      {/* ── Category tabs (horizontal scroll, compact) ── */}
+      {/* ── Category tabs ── */}
       <div style={{
         display: 'flex',
         gap: 4,
         padding: '6px 10px',
-        overflowX: 'auto',
-        background: '#f0f4ff',
-        borderBottom: '1px solid #dde3f7',
-        scrollbarWidth: 'none',
+        flexWrap: 'wrap',
+        background: 'var(--surface-page)',
+        borderBottom: '1px solid var(--border-light)',
       }}>
         {CATEGORIES.map(cat => (
           <button
             key={cat.id}
+            aria-pressed={activeId === cat.id}
             type="button"
             onClick={e => { e.preventDefault(); setActiveId(cat.id); }}
             style={{
               flexShrink: 0,
-              padding: '5px 11px',
+              padding: '6px 9px',
               borderRadius: 20,
-              border: activeId === cat.id ? 'none' : '1px solid #c7d0ef',
-              background: activeId === cat.id ? cat.color : '#fff',
-              color: activeId === cat.id ? '#fff' : '#374151',
-              fontSize: '0.65rem',
-              fontWeight: 800,
+              border: activeId === cat.id ? 'none' : '1px solid var(--border-light)',
+              background: activeId === cat.id ? 'var(--color-primary-dark)' : '#fff',
+              color: activeId === cat.id ? '#fff' : 'var(--ink-700)',
+              fontSize: '0.75rem',
+              fontWeight: 600,
               letterSpacing: '0.04em',
               cursor: 'pointer',
-              textTransform: 'uppercase',
               transition: 'all 0.15s',
               whiteSpace: 'nowrap',
             }}
@@ -285,27 +264,27 @@ export default function MathKeyboard({ onInsert }) {
 
       {/* ── Context tools (Calculus limits / Matrix size / Fourier) ── */}
       {activeId === 'calculus' && (
-        <div style={{ padding: '8px 10px', background: '#f0f9ff', borderBottom: '1px solid #bae6fd', display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
-          <span style={{ fontSize: '0.62rem', color: '#0369a1', fontWeight: 800, letterSpacing: '0.08em' }}>LIMITS</span>
+        <div className="symbol-tools">
+          <strong>LIMITS</strong>
           <input
             type="text" value={lowerLimit} onChange={e => setLowerLimit(e.target.value)}
             placeholder="lower" title="Lower limit"
-            style={{ width: 44, padding: '3px 6px', borderRadius: 5, border: '1px solid #93c5fd', fontSize: '0.78rem', textAlign: 'center', background: '#fff' }}
+            style={{ width: 44, padding: '3px 6px', borderRadius: 5, border: '1px solid var(--border-medium)', fontSize: '0.78rem', textAlign: 'center', background: '#fff' }}
           />
-          <span style={{ color: '#94a3b8', fontSize: '0.75rem' }}>to</span>
+          <span style={{ color: 'var(--ink-400)', fontSize: '0.75rem' }}>to</span>
           <input
             type="text" value={upperLimit} onChange={e => setUpperLimit(e.target.value)}
             placeholder="upper" title="Upper limit"
-            style={{ width: 44, padding: '3px 6px', borderRadius: 5, border: '1px solid #93c5fd', fontSize: '0.78rem', textAlign: 'center', background: '#fff' }}
+            style={{ width: 44, padding: '3px 6px', borderRadius: 5, border: '1px solid var(--border-medium)', fontSize: '0.78rem', textAlign: 'center', background: '#fff' }}
           />
           {[
-            { label: '∫ₐᵇ',    insert: `\\int_{${lowerLimit}}^{${upperLimit}}`,       color: '#2e3cb5' },
-            { label: '[·]ₐᵇ',  insert: `\\left[\\right]_{${lowerLimit}}^{${upperLimit}}`, color: '#b45309' },
-            { label: 'Σₐᵇ',    insert: `\\sum_{n=${lowerLimit}}^{${upperLimit}}`,      color: '#7c3aed' },
-            { label: 'limₐ',   insert: `\\lim_{x \\to ${lowerLimit}}`,                color: '#065f46' },
+            { label: '∫ₐᵇ',    insert: `\\int_{${lowerLimit}}^{${upperLimit}}` },
+            { label: '[·]ₐᵇ',  insert: `\\left[\\right]_{${lowerLimit}}^{${upperLimit}}` },
+            { label: 'Σₐᵇ',    insert: `\\sum_{n=${lowerLimit}}^{${upperLimit}}` },
+            { label: 'limₐ',   insert: `\\lim_{x \\to ${lowerLimit}}` },
           ].map((b, i) => (
             <button key={i} type="button" onClick={e => ins(b.insert, e)}
-              style={{ padding: '4px 10px', borderRadius: 5, border: `1px solid ${b.color}`, background: `${b.color}18`, color: b.color, fontSize: '0.72rem', fontWeight: 800, cursor: 'pointer', whiteSpace: 'nowrap' }}>
+              className="symbol-tool">
               {b.label}
             </button>
           ))}
@@ -313,25 +292,25 @@ export default function MathKeyboard({ onInsert }) {
       )}
 
       {activeId === 'matrices' && (
-        <div style={{ padding: '8px 10px', background: '#fdf4ff', borderBottom: '1px solid #e9d5ff', display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
-          <span style={{ fontSize: '0.62rem', color: '#7c3aed', fontWeight: 800, letterSpacing: '0.08em' }}>CUSTOM SIZE</span>
-          <input type="number" min={1} max={6} value={matrixRows} onChange={e => setMatrixRows(+e.target.value)}
-            style={{ width: 36, padding: '3px 6px', borderRadius: 5, border: '1px solid #c4b5fd', fontSize: '0.78rem', textAlign: 'center', background: '#fff' }} />
-          <span style={{ color: '#94a3b8' }}>×</span>
-          <input type="number" min={1} max={6} value={matrixCols} onChange={e => setMatrixCols(+e.target.value)}
-            style={{ width: 36, padding: '3px 6px', borderRadius: 5, border: '1px solid #c4b5fd', fontSize: '0.78rem', textAlign: 'center', background: '#fff' }} />
+        <div className="symbol-tools">
+          <strong>CUSTOM SIZE</strong>
+          <input type="number" min={1} max={6} aria-label="Matrix rows" value={matrixRows} onChange={e => setMatrixRows(+e.target.value)}
+            style={{ width: 36, padding: '3px 6px', borderRadius: 5, border: '1px solid var(--border-medium)', fontSize: '0.78rem', textAlign: 'center', background: '#fff' }} />
+          <span style={{ color: 'var(--ink-400)' }}>×</span>
+          <input type="number" min={1} max={6} aria-label="Matrix columns" value={matrixCols} onChange={e => setMatrixCols(+e.target.value)}
+            style={{ width: 36, padding: '3px 6px', borderRadius: 5, border: '1px solid var(--border-medium)', fontSize: '0.78rem', textAlign: 'center', background: '#fff' }} />
           <button type="button" onClick={buildMatrix}
-            style={{ padding: '4px 12px', borderRadius: 5, border: '1px solid #be185d', background: '#be185d18', color: '#be185d', fontSize: '0.72rem', fontWeight: 800, cursor: 'pointer' }}>
+            className="symbol-tool">
             Insert {matrixRows}×{matrixCols}
           </button>
         </div>
       )}
 
       {activeId === 'transforms' && (
-        <div style={{ padding: '8px 10px', background: '#fffbeb', borderBottom: '1px solid #fde68a', display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
-          <span style={{ fontSize: '0.62rem', color: '#b45309', fontWeight: 800, letterSpacing: '0.08em' }}>FOURIER</span>
-          <select value={fourierInterval} onChange={e => setFourierInterval(e.target.value)}
-            style={{ padding: '3px 7px', borderRadius: 5, border: '1px solid #fcd34d', fontSize: '0.72rem', background: '#fff', cursor: 'pointer' }}>
+        <div className="symbol-tools">
+          <strong>FOURIER</strong>
+          <select aria-label="Fourier interval" value={fourierInterval} onChange={e => setFourierInterval(e.target.value)}
+            style={{ padding: '3px 7px', borderRadius: 5, border: '1px solid var(--border-medium)', fontSize: '0.72rem', background: '#fff', cursor: 'pointer' }}>
             <option value="neg_pi_pi">(-π, π)</option>
             <option value="0_2pi">(0, 2π)</option>
           </select>
@@ -343,7 +322,7 @@ export default function MathKeyboard({ onInsert }) {
             { label: 'IBP',       insert: `\\int u\\,dv = uv - \\int v\\,du` },
           ].map((b, i) => (
             <button key={i} type="button" onClick={e => ins(b.insert, e)}
-              style={{ padding: '4px 10px', borderRadius: 5, border: '1px solid #b45309', background: '#b4530918', color: '#b45309', fontSize: '0.7rem', fontWeight: 800, cursor: 'pointer', whiteSpace: 'nowrap' }}>
+              className="symbol-tool">
               {b.label}
             </button>
           ))}
@@ -369,21 +348,21 @@ export default function MathKeyboard({ onInsert }) {
             title={sym.label}
             style={{
               background: '#fff',
-              border: `1px solid ${activeCat.color}40`,
+              border: '1px solid var(--border-medium)',
               borderRadius: 7,
               padding: '9px 4px',
               fontSize: '0.88rem',
               fontWeight: 700,
-              color: '#1e293b',
+              color: 'var(--ink-900)',
               cursor: 'pointer',
               textAlign: 'center',
               lineHeight: 1,
               transition: 'all 0.1s',
               minWidth: 52,
-              boxShadow: '0 1px 2px rgba(0,0,0,0.04)',
+              fontFamily: 'var(--font-mono)',
             }}
-            onMouseEnter={e => { e.currentTarget.style.background = `${activeCat.color}12`; e.currentTarget.style.borderColor = activeCat.color; }}
-            onMouseLeave={e => { e.currentTarget.style.background = '#fff'; e.currentTarget.style.borderColor = `${activeCat.color}40`; }}
+
+
           >
             {sym.label}
           </button>

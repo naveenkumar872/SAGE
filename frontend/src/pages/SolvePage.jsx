@@ -1,7 +1,10 @@
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { Icon, PageLoading } from '../components/Interface';
+import { useFeedback } from '../feedback';
+import ProblemStatement from '../components/ProblemStatement';
+import { useEffectEvent, useEffect, useRef, useState, useCallback } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { getHint as apiGetHint, getQuestion, getStepHint, validateSteps, getQuestionWindowStatus } from '../api';
-import 'mathlive';
+import '../mathlive';
 import MathKeyboard from '../components/MathKeyboard';
 import MathStepEditor from '../components/MathStepEditor';
 import {
@@ -23,7 +26,7 @@ function WindowLocked({ status, reason, opensAt, closedAt, onBack }) {
   const isUpcoming = status === 'upcoming';
 
   /* countdown for upcoming */
-  const calcTime = () => {
+  const calcTime = useCallback(() => {
     if (!opensAt) return null;
     const diff = new Date(opensAt) - Date.now();
     if (diff <= 0) return null;
@@ -34,16 +37,16 @@ function WindowLocked({ status, reason, opensAt, closedAt, onBack }) {
       m: Math.floor((totalSec % 3600) / 60),
       s: totalSec % 60,
     };
-  };
+  }, [opensAt]);
   const [time, setTime] = useState(calcTime);
   useEffect(() => {
     if (!isUpcoming || !opensAt) return;
     const id = setInterval(() => setTime(calcTime()), 1000);
     return () => clearInterval(id);
-  }, [opensAt]);
+  }, [opensAt, calcTime, isUpcoming]);
 
   return (
-    <div className="page" style={{ padding: '28px 0 64px' }}>
+    <div className="page">
       <div className="container">
         <div style={{ marginBottom: 20 }}>
           <button className="btn btn-outline btn-sm" onClick={onBack}>
@@ -104,12 +107,14 @@ function WindowLocked({ status, reason, opensAt, closedAt, onBack }) {
 }
 
 export default function SolvePage() {
+  const { ask, notify } = useFeedback();
   const { id } = useParams();
   const navigate = useNavigate();
   const user = JSON.parse(localStorage.getItem('user') || 'null');
   const isStudent = user?.role === 'student';
 
   // Window lock state (students only)
+  const [showKeys, setShowKeys] = useState(true);
   const [windowStatus, setWindowStatus] = useState(null);  // null = loading
 
   const [question,         setQuestion]         = useState(null);
@@ -128,7 +133,7 @@ export default function SolvePage() {
           return parsed;
         }
       }
-    } catch {}
+    } catch { /* Ignore an unreadable local draft. */ }
     return [''];
   });
   const [results,          setResults]          = useState(null);
@@ -141,7 +146,7 @@ export default function SolvePage() {
   const [solutionSteps,    setSolutionSteps]    = useState([]);
   const [evaluationMode,   setEvaluationMode]   = useState('');
   const [overallFeedback,  setOverallFeedback]  = useState('');
-  const [loading,          setLoading]          = useState(false);
+  const [loading,          setLoading]          = useState(true);
   const [validating,       setValidating]       = useState(false);
   const [hint,             setHint]             = useState('');
   const [hintFormulas,     setHintFormulas]     = useState([]);
@@ -167,7 +172,8 @@ export default function SolvePage() {
   const mediaRecorderRef       = useRef(null);
   const audioChunksRef         = useRef([]);
 
-  useEffect(() => { loadQuestion(); }, [id]);
+  const refreshQuestion = useEffectEvent(() => loadQuestion());
+  useEffect(() => { refreshQuestion(); }, [id]);
 
   useEffect(() => {
     let interval;
@@ -230,7 +236,7 @@ export default function SolvePage() {
       } else {
         setWindowStatus({ status: 'open', reason: null });
       }
-    } catch (err) { console.error(err); }
+    } catch (err) { setQuestion(null); notify(err.message); }
     finally { setLoading(false); }
   };
 
@@ -315,16 +321,16 @@ export default function SolvePage() {
           const { transcript } = await res.json();
           if (transcript && insertFromKeyboardRef.current)
             insertFromKeyboardRef.current(speechToLatex(transcript));
-        } catch (err) { console.error('STT error:', err); }
+        } catch (err) { notify(err.message || 'Could not transcribe audio.'); }
         finally { setMicLoading(false); }
       };
       recorder.start(); setIsRecording(true);
       if (!timerActive) setTimerActive(true);
-    } catch (err) { console.error('Mic access denied:', err); }
+    } catch { notify('Microphone unavailable. Check your browser permissions.'); }
   };
 
-  const handleReset = () => {
-    if (!window.confirm('Delete all steps and reset?')) return;
+  const handleReset = async () => {
+    if (!await ask('All steps and the saved draft for this question will be removed.', 'Reset solution')) return;
     handleSpeechStop(); setSpeechReady(false); speechSegmentsRef.current = []; setSpeakingStepIndex(null);
     setSteps(['']); setResults(null); setVerdict(null); setCorrectAnswer(null);
     setValidationError(''); setQuestionAnalysis(null); setFeedback(null);
@@ -336,11 +342,7 @@ export default function SolvePage() {
   };
 
   /* ── Loading / not found ── */
-  if (loading || windowStatus === null) return (
-    <div className="page"><div className="container">
-      <div className="solve-loading"><div className="solve-spinner" /></div>
-    </div></div>
-  );
+  if (loading || (question && windowStatus === null)) return <PageLoading/>;
 
   if (!question) return (
     <div className="page"><div className="container">
@@ -365,11 +367,15 @@ export default function SolvePage() {
   }
 
   const activeStepCount = steps.filter(s => s.trim()).length;
+  // Validation omits empty rows. Place each response alongside its submitted equation.
+  let resultIndex = 0;
+  const rowResults = results && steps.map(step => step.trim() ? results[resultIndex++] : undefined);
   const validCount   = results ? results.filter(r => r.valid).length : 0;
-  const invalidCount = results ? results.length - validCount : 0;
+  const pending = verdict === 'Needs Review' || verdict === 'Incomplete';
+  const invalidCount = results ? results.filter(r => r.valid === false).length : 0;
 
   return (
-    <div className="page" style={{ padding: '28px 0 64px' }}>
+    <div className="page">
       <div className="container">
 
         {/* ── Top bar ── */}
@@ -392,7 +398,7 @@ export default function SolvePage() {
           </div>
 
           <div className="solve-timer">
-            <span className="solve-timer-label">Time</span>
+            <span className="solve-timer-label"><Icon name="clock" size={15}/> Time</span>
             <span className={`solve-timer-value${timerActive ? ' active' : ''}`}>
               {formatTime(timer)}
             </span>
@@ -420,25 +426,21 @@ export default function SolvePage() {
         {/* ── Problem statement ── */}
         <div className="solve-problem-card">
           <span className="section-label">Problem</span>
-          <div className="solve-problem-expr">
-            <math-field
-              read-only
-              style={{ fontSize: '1.25rem', background: 'transparent', border: 'none', width: '100%', color: 'var(--navy-800)' }}
-            >{question.problem_expr}</math-field>
-          </div>
+          <ProblemStatement value={question.problem_expr} />
           {question.problem_image && (
             <img src={question.problem_image} alt="Expression" className="solve-problem-img" />
           )}
         </div>
 
         {/* ── Main two-column workspace ── */}
-        <div className="solve-workspace">
+        <div className={"solve-workspace" + (showKeys ? "" : " focus-editor")}>
 
           {/* Left: Keyboard */}
-          <div className="solve-col-keyboard">
+          <div className="solve-col-keyboard" hidden={!showKeys}>
             <div className="solve-panel">
               <div className="solve-panel-header">
                 <span className="solve-panel-title">Symbols</span>
+                <span className="solve-panel-meta">Select to insert</span>
               </div>
               <div className="solve-panel-body" style={{ padding: 0 }}>
                 <MathKeyboard onInsert={handleInsertSymbol} />
@@ -450,14 +452,17 @@ export default function SolvePage() {
           <div className="solve-col-editor">
             <div className="solve-panel" style={{ flex: 1 }}>
               <div className="solve-panel-header">
-                <span className="solve-panel-title">Your Solution</span>
+                <span className="solve-panel-title">Solution steps</span>
+                <button className="btn btn-outline btn-sm keys-toggle" aria-expanded={showKeys} onClick={() => setShowKeys(!showKeys)}>
+                  <Icon name="questions" size={15}/>{showKeys ? "Hide symbols" : "Show symbols"}
+                </button>
                 <span className="solve-panel-meta">{activeStepCount} step{activeStepCount !== 1 ? 's' : ''}</span>
               </div>
               <div className="solve-panel-body" style={{ padding: '12px 16px', overflowY: 'auto', flex: 1 }}>
                 <MathStepEditor
                   steps={steps}
                   onChange={handleStepsChange}
-                  results={isStudent ? null : results}
+                  results={rowResults}
                   onInsertFromKeyboard={insertFromKeyboardRef}
                   activeStepIndex={activeStepIndex}
                   onActiveStepChange={setActiveStepIndex}
@@ -471,13 +476,12 @@ export default function SolvePage() {
               <div className="solve-action-bar">
                 <button
                   className="btn btn-primary"
-                  style={{ flex: 1, justifyContent: 'center' }}
                   onClick={handleValidate}
-                  disabled={validating}
+                  disabled={validating || activeStepCount === 0}
                 >
                   {validating
                     ? <><span className="solve-spinner-sm" /> Validating...</>
-                    : verdict ? 'Resubmit' : 'Submit & Validate'}
+                    : verdict ? 'Resubmit' : 'Check solution'}
                 </button>
                 <button className="btn btn-outline btn-sm" onClick={handleGetHint} disabled={hintLoading}>
                   {hintLoading ? '...' : 'Hint'}
@@ -488,7 +492,7 @@ export default function SolvePage() {
                   disabled={micLoading}
                   title={isRecording ? 'Stop recording' : 'Voice input'}
                 >
-                  {micLoading ? '...' : isRecording ? '⏹' : '🎙'}
+                  {micLoading ? '...' : <Icon name={isRecording ? "stop" : "mic"} size={17}/>}
                 </button>
                 <button className="btn btn-ghost btn-sm" onClick={handleReset}>Reset</button>
               </div>
@@ -515,9 +519,7 @@ export default function SolvePage() {
                         {hintFormulas.map((f, i) => (
                           <div key={i} className="solve-formula-card">
                             <span className="solve-formula-name">{f.name}</span>
-                            <math-field read-only style={{ background: 'transparent', border: 'none', fontSize: '1rem', display: 'block' }}>
-                              {f.latex}
-                            </math-field>
+                            <ProblemStatement value={f.latex}/>
                           </div>
                         ))}
                       </div>
@@ -526,65 +528,63 @@ export default function SolvePage() {
                 </div>
               )}
             </div>
+            {isStudent && (
+              <div className="solve-panel solve-result-panel">
+                <div className="solve-panel-header">
+                  <span className="solve-panel-title">Verification</span>
+                  <span className={`badge${pending ? ' badge-yellow' : verdict === 'Correct' ? ' badge-green' : verdict ? ' badge-red' : ' badge-gray'}`}>
+                    {pending ? 'pending' : verdict ? 'checked' : 'waiting'}
+                  </span>
+                </div>
+                <div className="solve-panel-body solve-result-body" aria-live="polite">
+                  {!verdict && !validationError && (
+                    <p className="result-prompt">{activeStepCount
+                      ? "Submit your steps to check your solution."
+                      : "Start with one equation per step. Use Hint if you need help getting started."}</p>
+                  )}
+                  {validationError && (
+                    <div className="solve-error-msg">Could not validate: {validationError}</div>
+                  )}
+                  {verdict && !validationError && (
+                    <div className={`solve-verdict-block${pending ? ' pending' : verdict === 'Correct' ? ' correct' : ' wrong'}`}>
+                      <div className="solve-verdict-icon" aria-hidden="true">
+                        <Icon name={pending ? 'clock' : verdict === "Correct" ? "tick" : "close"} size={20}/>
+                      </div>
+                      <div className="solve-verdict-text">
+                        {verdict}
+                        {pending && <small style={{ display: 'block' }}>{feedback?.summary}</small>}
+                      </div>
+                      {submissionId && (
+                        <button
+                          className="btn btn-outline btn-sm"
+                          onClick={() => navigate(`/submission-report/${submissionId}`)}
+                        >
+                          View Report
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
-        {/* ── Results panel ── */}
-        {isStudent ? (
-          /* Student: simple correct / not correct */
-          <div className="solve-panel solve-result-panel">
-            <div className="solve-panel-header">
-              <span className="solve-panel-title">Result</span>
-              <span className={`badge${verdict === 'Correct' ? ' badge-green' : verdict ? ' badge-red' : ' badge-gray'}`}>
-                {verdict ? 'checked' : 'waiting'}
-              </span>
-            </div>
-            <div className="solve-panel-body solve-result-body">
-              {!verdict && !validationError && (
-                <div className="solve-empty">
-                  <div className="solve-empty-icon">?</div>
-                  <p>Submit your answer when ready.</p>
-                </div>
-              )}
-              {validationError && (
-                <div className="solve-error-msg">Could not validate: {validationError}</div>
-              )}
-              {verdict && !validationError && (
-                <div className={`solve-verdict-block${verdict === 'Correct' ? ' correct' : ' wrong'}`}>
-                  <div className="solve-verdict-icon">
-                    {verdict === 'Correct' ? '✓' : '✗'}
-                  </div>
-                  <div className="solve-verdict-text">
-                    {verdict === 'Correct' ? 'Correct' : 'Not Correct'}
-                  </div>
-                  {submissionId && (
-                    <button
-                      className="btn btn-outline btn-sm"
-                      style={{ marginTop: 16 }}
-                      onClick={() => navigate(`/submission-report/${submissionId}`)}
-                    >
-                      View Report
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
-        ) : (
+        {!isStudent && (
           /* Teacher: full telemetry */
           <div className="solve-output-grid">
 
             {/* SymPy reference steps */}
             <div className="solve-panel">
               <div className="solve-panel-header">
-                <span className="solve-panel-title">SymPy Reference</span>
+                <span className="solve-panel-title">Reference solution</span>
                 <span className="solve-panel-meta">{solutionSteps.length} steps</span>
               </div>
               <div className="solve-panel-body solve-telem-body">
                 {solutionSteps.length === 0 ? (
                   <div className="solve-empty">
                     <div className="solve-empty-icon">&#x2211;</div>
-                    <p>Awaiting validation to generate the SymPy path.</p>
+                    <p>{verdict ? 'A worked solution needs teacher review.' : 'Check your steps to see the reference.'}</p>
                   </div>
                 ) : (
                   <div className="solve-step-list">
@@ -636,7 +636,7 @@ export default function SolvePage() {
                           )}
                         </div>
                         <div className="solve-audio-controls">
-                          <select value={voiceLang} onChange={e => setVoiceLang(e.target.value)} disabled={speaking} className="solve-select">
+                          <select aria-label="Voice language" value={voiceLang} onChange={e => setVoiceLang(e.target.value)} disabled={speaking} className="solve-select">
                             <option value="en-IN">English (India)</option>
                             <option value="ta-IN">Tamil</option>
                             <option value="hi-IN">Hindi</option>
@@ -644,7 +644,7 @@ export default function SolvePage() {
                             <option value="kn-IN">Kannada</option>
                             <option value="ml-IN">Malayalam</option>
                           </select>
-                          <select value={voiceSpeaker} onChange={e => setVoiceSpeaker(e.target.value)} disabled={speaking} className="solve-select">
+                          <select aria-label="Speaker" value={voiceSpeaker} onChange={e => setVoiceSpeaker(e.target.value)} disabled={speaking} className="solve-select">
                             <option value="ritu">Ritu (F)</option>
                             <option value="priya">Priya (F)</option>
                             <option value="neha">Neha (F)</option>
@@ -654,7 +654,7 @@ export default function SolvePage() {
                         </div>
                         <div className="solve-audio-speed">
                           <span className="solve-telem-label">Speed: {voicePace}×</span>
-                          <input type="range" min="0.5" max="2.0" step="0.1" value={voicePace}
+                          <input aria-label="Playback speed" type="range" min="0.5" max="2.0" step="0.1" value={voicePace}
                             disabled={speaking} onChange={e => setVoicePace(parseFloat(e.target.value))} />
                         </div>
                         <div className="solve-audio-btns">
@@ -674,7 +674,7 @@ export default function SolvePage() {
                     <div className="solve-verdict-strip">
                       <div className="solve-mini-stat">
                         <span className="solve-mini-label">Verdict</span>
-                        <span className={`solve-mini-value${verdict === 'Correct' ? ' good' : verdict ? ' bad' : ''}`}>{verdict || 'Pending'}</span>
+                        <span className={`solve-mini-value${verdict === 'Correct' ? ' good' : verdict === 'Incorrect' ? ' bad' : ''}`}>{verdict || 'Pending'}</span>
                       </div>
                       <div className="solve-mini-stat">
                         <span className="solve-mini-label">Valid steps</span>
@@ -698,21 +698,21 @@ export default function SolvePage() {
                     {correctAnswer && (
                       <div className="solve-telem-card accent">
                         <span className="solve-telem-label">Correct Answer</span>
-                        <code className="solve-telem-mono">{correctAnswer}</code>
+                        <div className="solve-telem-mono"><ProblemStatement value={correctAnswer}/></div>
                       </div>
                     )}
 
                     {results && results.map((res, i) => (
-                      <div key={i} className={`solve-step-result${res.valid ? ' valid' : ' invalid'}`}>
+                      <div key={i} className={`solve-step-result${res.valid == null ? ' pending' : res.valid ? ' valid' : ' invalid'}`}>
                         <div className="solve-step-result-top">
                           <span className="solve-step-result-line">Step {res.step}</span>
-                          <span className={`badge${res.valid ? ' badge-green' : ' badge-red'}`} style={{ fontSize: '0.65rem' }}>
-                            {res.valid ? 'Valid' : 'Invalid'}
+                          <span className={`badge${res.valid == null ? ' badge-yellow' : res.valid ? ' badge-green' : ' badge-red'}`} style={{ fontSize: '0.65rem' }}>
+                            {res.valid == null ? 'Needs review' : res.valid ? 'Valid' : 'Invalid'}
                           </span>
                         </div>
-                        <code className="solve-step-result-expr">{res.expression}</code>
+                        <div className="solve-step-result-expr"><ProblemStatement value={res.expression}/></div>
                         {res.error && (
-                          <p className={`solve-step-result-note${res.valid ? ' ok' : ' err'}`}>{res.error}</p>
+                          <p className={`solve-step-result-note${res.valid == null ? '' : res.valid ? ' ok' : ' err'}`}>{res.error}</p>
                         )}
                       </div>
                     ))}
